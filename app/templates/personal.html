@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}My Watchlist | Movie Watchlist{% endblock %}
+{% block body_class %}personal-page{% endblock %}
+{% block content %}
+<section class="collection-section" aria-label="Personal film collection">
+    <div class="section-heading"><h2>My Collection</h2><span class="section-rule" aria-hidden="true"></span></div>
+    <div id="watchlist-filters" class="watchlist-filters d-flex flex-wrap gap-2" hidden>
+        <button type="button" class="btn btn-outline-light active" data-filter="all">All</button>
+        <button type="button" class="btn btn-outline-light" data-filter="planned">Want to Watch</button>
+        <button type="button" class="btn btn-outline-light" data-filter="watched">Watched</button>
+    </div>
+    <div id="watchlist-section" hidden><div id="watchlist" class="row row-cols-1 row-cols-lg-2 g-3 g-xl-4"></div></div>
+    <div id="watchlist-empty" class="empty-state" hidden><i class="bi bi-ticket-perforated" aria-hidden="true"></i><h2>Your archive is empty.</h2><p>Discover your next favourite film and start collecting.</p><a class="btn btn-primary" href="/">Explore Movies</a></div>
+    <div id="watchlist-logged-out" class="empty-state" hidden><h2>Log in to view your collection.</h2><a class="btn btn-primary" href="/login">Login</a></div>
+</section>
+{% include 'components/watchlist_card.html' %}
+{% include 'components/edit_movie_modal.html' %}
+{% include 'components/remove_movie_modal.html' %}
+{% endblock %}
