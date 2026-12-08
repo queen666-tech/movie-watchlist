@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}My Watchlist | Movie Watchlist{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+  <h1 class="mb-0">My <span class="accent-text">Watchlist.</span></h1>
+  <div id="watchlist-filters" class="d-flex gap-2 flex-wrap" hidden>
+    <button type="button" class="btn btn-outline-light active" data-filter="all">All</button>
+    <button type="button" class="btn btn-outline-light" data-filter="planned">Want to Watch</button>
+    <button type="button" class="btn btn-outline-light" data-filter="watched">Watched</button>
+  </div>
+</div>
+<div id="watchlist-section" hidden>
+  <div id="watchlist" class="row row-cols-1 row-cols-xl-2 g-4"></div>
+</div>
+<div id="watchlist-empty" class="text-center" hidden>
+  <h2>Your watchlist is empty.</h2>
+  <p class="text-secondary">Discover movies and start building your collection.</p>
+  <a href="/" class="btn btn-primary mt-3">Explore Movies</a>
+</div>
+<div id="watchlist-logged-out" class="text-center py-5" hidden>
+  <h2>Log in to view your watchlist.</h2>
+  <a href="/login" class="btn btn-primary mt-3">Login</a>
+</div>
+{% include 'components/watchlist_card.html' %}
+{% include 'components/edit_movie_modal.html' %}
+{% include 'components/remove_movie_modal.html' %}
+{% endblock %}

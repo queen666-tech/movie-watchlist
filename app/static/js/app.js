@@ -1,140 +1,250 @@
-/* Minimal English frontend demo for Member A. All persistent actions use Flask JSON APIs. */
+/* Movie Watchlist frontend: Flask API + dynamic UI templates. */
+'use strict';
 const $ = id => document.getElementById(id);
 let csrfToken = '';
 let signedIn = false;
+let currentUser = null;
+let selectedFilter = 'all';
+let watchlistRows = [];
+let selectedRecordId = null;
 const movieCache = new Map();
 
-function notify(text, error = false) {
-  const el = $('notice');
-  el.className = `alert ${error ? 'alert-danger' : 'alert-info'}`;
-  el.textContent = text;
+function notify(message, error = false) {
+  const target = $('notice');
+  if (!target) return;
+  target.className = `alert ${error ? 'alert-danger' : 'alert-info'} mt-3`;
+  target.textContent = message;
 }
-
 async function initializeCsrf() {
-  const response = await fetch('/api/auth/csrf', {credentials: 'same-origin'});
-  if (!response.ok) throw new Error('Could not start a session');
+  const response = await fetch('/api/auth/csrf', { credentials: 'same-origin' });
+  if (!response.ok) throw new Error('Could not initialise session');
   csrfToken = (await response.json()).csrf_token;
 }
-
 async function api(path, options = {}) {
-  const method = options.method || 'GET';
+  const method = (options.method || 'GET').toUpperCase();
   const headers = {...options.headers};
-  if (!['GET', 'HEAD'].includes(method.toUpperCase())) headers['X-CSRFToken'] = csrfToken;
+  if (!['GET', 'HEAD'].includes(method)) headers['X-CSRFToken'] = csrfToken;
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
-  const response = await fetch(path, {credentials:'same-origin', ...options, method, headers});
+  const response = await fetch(path, { ...options, method, headers, credentials:'same-origin' });
   const data = response.status === 204 ? null : await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data?.error || `HTTP ${response.status}`);
   return data;
 }
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
+async function refreshIdentity() {
+  try {
+    const info = await api('/api/auth/me');
+    currentUser = info.user;
+    signedIn = true;
+  } catch (err) {
+    // A 401 means there is no signed-in user; other failures should be reported by callers.
+    currentUser = null;
+    signedIn = false;
+  }
+  if ($('whoami')) {
+    $('whoami').hidden = !signedIn;
+    $('whoami').textContent = signedIn ? `Hi, ${currentUser.username}` : '';
+  }
+  if ($('logout')) $('logout').hidden = !signedIn;
+  if ($('login-nav')) $('login-nav').hidden = signedIn;
+  return signedIn;
+}
+function movieYear(movie) {return (movie?.release_date || '').slice(0, 4) || '—';}
+function movieRating(movie) {
+  const rating = Number(movie?.vote_average);
+  return Number.isFinite(rating) ? rating.toFixed(1) : '—';
+}
+function setPoster(img, movie) {
+  img.alt = `${movie.title || 'Movie'} poster`;
+  if (movie.poster_url) img.src = movie.poster_url;
+  else { img.removeAttribute('src'); img.alt = 'Poster unavailable'; }
+}
+function renderMovieCard(movie) {
+  const node = $('movie-card-template').content.firstElementChild.cloneNode(true);
+  const card = node.querySelector('.movie-card');
+  card.dataset.movieId = movie.tmdb_id;
+  setPoster(node.querySelector('.movie-poster'), movie);
+  node.querySelector('.movie-title').textContent = movie.title || 'Untitled';
+  node.querySelector('.movie-meta').textContent = `${movieYear(movie)} · ★ ${movieRating(movie)}`;
+  node.querySelector('.add-watchlist-btn').dataset.movieId = movie.tmdb_id;
   return node;
 }
-function button(text, className, onClick) {
-  const node = element('button', className, text);
-  node.type = 'button'; node.addEventListener('click', onClick); return node;
+function renderSearchResults(movies) {
+  const list = $('movie-list');
+  if (!list) return;
+  list.replaceChildren(...movies.map(renderMovieCard));
+  $('search-hint').hidden = movies.length > 0;
+  if (!movies.length) $('search-hint').textContent = 'No matching movies.';
 }
-
-function drawSearchResults(movies) {
-  const container = $('search-results'); container.replaceChildren();
-  for (const movie of movies) {
-    if (movie.tmdb_id) movieCache.set(movie.tmdb_id, movie);
-    const col = element('div', 'col'); const card = element('div', 'film-card');
-    if (movie.poster_url) {const img = element('img'); img.src=movie.poster_url; img.alt=`Poster for ${movie.title}`; img.loading='lazy'; card.append(img);}
-    const content = element('div', 'content');
-    content.append(element('h3', '', movie.title || 'Untitled'));
-    content.append(element('div','muted', `${(movie.release_date || '').slice(0,4)} • TMDB ${movie.vote_average?.toFixed?.(1) ?? '—'}`));
-    content.append(button('Add to Watchlist','btn btn-accent btn-sm mt-auto',async()=>{
-      if(!signedIn){notify('Please sign in before adding movies.',true);return;}
-      try{await api('/api/watchlist',{method:'POST',body:JSON.stringify({tmdb_id:movie.tmdb_id,status:'planned'})});notify('Added to watchlist!');await loadWatchlist();}
-      catch(err){notify(err.message,true);}
-    }));
-    card.append(content);col.append(card);container.append(col);
-  }
-  if (!movies.length) container.append(element('p','text-muted','No matching movies.'));
-}
-
 async function searchMovies(event) {
   event.preventDefault();
-  const q = $('search-term').value.trim(); if(!q) return;
-  notify('Searching TMDB…');
-  try { const data=await api(`/api/movies/search?q=${encodeURIComponent(q)}`);drawSearchResults(data.results);notify(`Found ${data.total_results} result(s).`); }
-  catch(err){notify(err.message,true);}
+  const query = $('search-input').value.trim();
+  if (!query) return;
+  notify('Searching movies…');
+  try {
+    const data = await api(`/api/movies/search?q=${encodeURIComponent(query)}`);
+    const movies = Array.isArray(data.results) ? data.results : [];
+    movies.forEach(movie => movieCache.set(movie.tmdb_id, movie));
+    renderSearchResults(movies);
+    notify(`Found ${data.total_results ?? movies.length} result(s).`);
+  } catch (err) { notify(err.message, true); }
 }
-
-function movieForm(row, movie) {
-  const col=element('div','col');const card=element('div','surface p-3 h-100');
-  card.append(element('h3','h6',movie?.title || `TMDB Movie #${row.tmdb_id}`));
-  card.append(element('div','small text-muted mb-3',`ID ${row.tmdb_id} • ${movie?.release_date?.slice(0,4) || 'Movie saved'}`));
-  const status=element('select','form-select form-select-sm mb-2');
-  for(const option of ['planned','watched']) {const node=element('option','',option);node.value=option;node.selected=row.status===option;status.append(node);}
-  status.setAttribute('aria-label','Watch status');
-  const rating=element('input','form-control form-control-sm mb-2');rating.type='number';rating.min='1';rating.max='10';rating.placeholder='Personal rating 1–10';rating.value=row.rating ?? '';
-  rating.setAttribute('aria-label','Personal rating');
-  const notes=element('textarea','form-control form-control-sm mb-3');notes.maxLength=1000;notes.placeholder='Notes';notes.value=row.notes || '';
-  notes.setAttribute('aria-label','Personal notes');
-  const controls=element('div','d-flex gap-2');
-  controls.append(button('Save','btn btn-accent btn-sm',async()=>{
-    try{
-      const val=rating.value.trim();
-      await api(`/api/watchlist/${row.id}`,{method:'PATCH',body:JSON.stringify({status:status.value,rating:val===''?null:Number(val),notes:notes.value})});
-      notify('Watchlist updated.');await loadWatchlist();
-    }catch(err){notify(err.message,true);}
-  }));
-  controls.append(button('Delete','btn btn-outline-danger btn-sm',async()=>{
-    if(!confirm('Remove this movie from your watchlist?'))return;
-    try{await api(`/api/watchlist/${row.id}`,{method:'DELETE'});notify('Movie removed.');await loadWatchlist();}
-    catch(err){notify(err.message,true);}
-  }));
-  card.append(status,rating,notes,controls);col.append(card);return col;
+async function addToWatchlist(id) {
+  if (!signedIn) { notify('Please log in before adding movies.', true); return; }
+  try {
+    await api('/api/watchlist', {method: 'POST', body: JSON.stringify({tmdb_id: Number(id), status: 'planned'})});
+    notify('Added to watchlist!');
+  } catch (err) { notify(err.message, true); }
 }
-
+function renderWatchlistCard(row) {
+  const node = $('watchlist-card-template').content.firstElementChild.cloneNode(true);
+  const movie = row.movie || {};
+  const card = node.querySelector('.watchlist-card');
+  card.dataset.movieId = row.tmdb_id;
+  card.dataset.collectionId = row.id;
+  setPoster(node.querySelector('.watchlist-poster'), {...movie, title: movie.title || `Movie #${row.tmdb_id}`});
+  node.querySelector('.movie-title').textContent = movie.title || `Movie #${row.tmdb_id}`;
+  node.querySelector('.movie-year').textContent = movieYear(movie);
+  const status = node.querySelector('.movie-status');
+  status.textContent = row.status === 'watched' ? 'Watched' : 'Want to Watch';
+  status.classList.add(row.status === 'watched' ? 'status-watched' : 'status-planned');
+  const rating = node.querySelector('.movie-personal-rating');
+  rating.hidden = row.rating == null;
+  if (row.rating != null) rating.textContent = `★ ${row.rating}/10`;
+  const notes = node.querySelector('.movie-notes');
+  notes.hidden = !row.notes;
+  if (row.notes) notes.textContent = row.notes;
+  for (const action of ['edit', 'remove']) {
+    const button = node.querySelector(`.${action}-movie-btn`);
+    button.dataset.collectionId = row.id;
+    button.setAttribute('aria-label', `${action === 'edit' ? 'Edit' : 'Remove'} ${movie.title || 'movie'}`);
+  }
+  return node;
+}
+function showWatchlist() {
+  if (!$('watchlist')) return;
+  const rows = watchlistRows.filter(row => selectedFilter === 'all' || row.status === selectedFilter);
+  $('watchlist').replaceChildren(...rows.map(renderWatchlistCard));
+  $('watchlist-section').hidden = !watchlistRows.length;
+  $('watchlist-filters').hidden = !watchlistRows.length;
+  $('watchlist-empty').hidden = Boolean(watchlistRows.length);
+  // When a filter has no matches, don't claim the entire watchlist is empty.
+  if (watchlistRows.length && !rows.length) {
+    const p = document.createElement('p');
+    p.className = 'text-secondary col-12';
+    p.textContent = 'No movies in this category.';
+    $('watchlist').append(p);
+  }
+}
 async function loadWatchlist() {
-  const panel=$('watchlist-results');panel.replaceChildren();
-  if(!signedIn){$('watchlist-hint').hidden=false;$('watchlist-count').textContent='0 movies';return;}
-  try{
-    const data=await api('/api/watchlist');
-    $('watchlist-count').textContent=`${data.count} movie(s)`;
-    $('watchlist-hint').hidden=data.count!==0;
-    if(data.count===0)$('watchlist-hint').textContent='Your watchlist is empty. Search for a movie above.';
-    const cards=await Promise.all(data.items.map(async row=>{
-      let movie=movieCache.get(row.tmdb_id);
-      if(!movie){try{movie=await api(`/api/movies/${row.tmdb_id}`);movieCache.set(row.tmdb_id,movie);}catch(_e){movie=null;}}
-      return movieForm(row,movie);
+  if (!$('watchlist')) return;
+  if (!signedIn) {
+    $('watchlist-logged-out').hidden = false;
+    $('watchlist-empty').hidden = true;
+    $('watchlist-section').hidden = true;
+    $('watchlist-filters').hidden = true;
+    return;
+  }
+  $('watchlist-logged-out').hidden = true;
+  try {
+    const data = await api('/api/watchlist');
+    const items = Array.isArray(data.items) ? data.items : [];
+    watchlistRows = await Promise.all(items.map(async row => {
+      let movie = movieCache.get(row.tmdb_id);
+      if (!movie) {
+        try {movie = await api(`/api/movies/${row.tmdb_id}`);movieCache.set(row.tmdb_id, movie);}
+        catch (_err) {movie = null;}
+      }
+      return {...row, movie};
     }));
-    panel.replaceChildren(...cards);
-  }catch(err){notify(err.message,true);}
+    showWatchlist();
+  } catch (err) { notify(err.message, true); }
 }
-
-async function refreshIdentity() {
-  try{
-    const info=await api('/api/auth/me'); signedIn=true;
-    $('whoami').textContent=`Hello, ${info.user.username}`;
-    $('account-panel').hidden=true; $('logout').hidden=false;
-  }catch(_err){signedIn=false;$('whoami').textContent='Not signed in';$('account-panel').hidden=false;$('logout').hidden=true;}
-  await loadWatchlist();
+function openEdit(rowId) {
+  const row = watchlistRows.find(x => Number(x.id) === Number(rowId));
+  if (!row) return;
+  $('collection-id').value = row.id;
+  $('movie-status').value = row.status;
+  $('movie-rating').value = row.rating == null ? '' : String(row.rating);
+  $('movie-notes').value = row.notes || '';
 }
-
-async function authSubmit(event, kind){
+async function saveEdit(event) {
   event.preventDefault();
-  const prefix=kind==='register'?'register':'login';
-  const body={email:$(`${prefix}-email`).value,password:$(`${prefix}-password`).value};
-  if(kind==='register')body.username=$('register-name').value;
-  try{
-    await api(`/api/auth/${kind}`,{method:'POST',body:JSON.stringify(body)});
-    await initializeCsrf();await refreshIdentity();notify(kind==='register'?'Account created!':'Signed in!');
-  }catch(err){notify(err.message,true);}
+  const rating = $('movie-rating').value;
+  try {
+    await api(`/api/watchlist/${$('collection-id').value}`, {
+      method: 'PATCH',
+      body: JSON.stringify({status: $('movie-status').value, rating: rating ? Number(rating) : null, notes: $('movie-notes').value})
+    });
+    bootstrap.Modal.getOrCreateInstance($('editMovieModal')).hide();
+    notify('Watchlist updated.');
+    await loadWatchlist();
+  } catch (err) {notify(err.message, true);}
 }
-
-async function start(){
-  $('search-form').addEventListener('submit',searchMovies);
-  $('login-form').addEventListener('submit',e=>authSubmit(e,'login'));
-  $('register-form').addEventListener('submit',e=>authSubmit(e,'register'));
-  $('logout').addEventListener('click',async()=>{try{await api('/api/auth/logout',{method:'POST'});await initializeCsrf();await refreshIdentity();notify('Signed out.');}catch(err){notify(err.message,true);}});
-  try{await initializeCsrf();await refreshIdentity();}
-  catch(err){notify(err.message,true);}
+async function deleteSelected() {
+  if (selectedRecordId == null) return;
+  try {
+    await api(`/api/watchlist/${selectedRecordId}`, {method: 'DELETE'});
+    bootstrap.Modal.getOrCreateInstance($('removeMovieModal')).hide();
+    selectedRecordId = null;
+    notify('Movie removed.');
+    await loadWatchlist();
+  } catch (err) {notify(err.message, true);}
 }
-start();
+async function authSubmit(event, kind) {
+  event.preventDefault();
+  const prefix = kind === 'register' ? 'register' : 'login';
+  const password = $(`${prefix}-password`).value;
+  if (kind === 'register' && password !== $('confirm-password').value) {
+    notify('Passwords do not match.', true);
+    return;
+  }
+  const body = {email: $(`${prefix}-email`).value, password};
+  if (kind === 'register') body.username = $('register-username').value;
+  try {
+    await api(`/api/auth/${kind}`, {method: 'POST', body: JSON.stringify(body)});
+    await initializeCsrf();
+    await refreshIdentity();
+    window.location.assign('/personal');
+  } catch (err) {notify(err.message, true);}
+}
+async function logout() {
+  try {
+    await api('/api/auth/logout', {method: 'POST'});
+    await initializeCsrf();
+    await refreshIdentity();
+    window.location.assign('/login');
+  } catch (err) {notify(err.message, true);}
+}
+async function start() {
+  if ($('search-form')) $('search-form').addEventListener('submit', searchMovies);
+  if ($('movie-list')) $('movie-list').addEventListener('click', event => {
+    const btn = event.target.closest('.add-watchlist-btn');
+    if (btn) addToWatchlist(btn.dataset.movieId);
+  });
+  if ($('login-form')) $('login-form').addEventListener('submit', event => authSubmit(event, 'login'));
+  if ($('register-form')) $('register-form').addEventListener('submit', event => authSubmit(event, 'register'));
+  if ($('logout')) $('logout').addEventListener('click', logout);
+  if ($('watchlist')) {
+    $('watchlist').addEventListener('click', event => {
+      const edit = event.target.closest('.edit-movie-btn');
+      const remove = event.target.closest('.remove-movie-btn');
+      if (edit) openEdit(edit.dataset.collectionId);
+      if (remove) selectedRecordId = Number(remove.dataset.collectionId);
+    });
+    for (const btn of document.querySelectorAll('#watchlist-filters [data-filter]')) {
+      btn.addEventListener('click', () => {
+        selectedFilter = btn.dataset.filter;
+        document.querySelectorAll('#watchlist-filters [data-filter]').forEach(b => b.classList.toggle('active', b === btn));
+        showWatchlist();
+      });
+    }
+    $('edit-movie-form').addEventListener('submit', saveEdit);
+    $('confirm-remove').addEventListener('click', deleteSelected);
+  }
+  try {
+    await initializeCsrf();
+    await refreshIdentity();
+    await loadWatchlist();
+  } catch (err) {notify(err.message, true);}
+}
+document.addEventListener('DOMContentLoaded', start);
