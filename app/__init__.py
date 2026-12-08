@@ -8,6 +8,8 @@ from flask_wtf.csrf import CSRFError
 
 from app.extensions import csrf, db, login_manager
 
+from flask import session as flask_session
+from sqlalchemy import text
 
 def _database_url():
     """Use Supabase PostgreSQL when configured; SQLite for an offline demo."""
@@ -38,6 +40,18 @@ def create_app(config=None):
         raise RuntimeError("SECRET_KEY is missing. Copy .env.example to .env and set a random SECRET_KEY.")
 
     db.init_app(app)
+
+    @app.before_request
+    
+    def set_database_user_context():
+        user_id = flask_session.get("_user_id")
+
+        if isinstance(user_id, str) and user_id.isdigit():
+            db.session.execute(
+                text("SELECT set_config('app.user_id', :user_id, true)"),
+                {"user_id": user_id}
+            )
+
     login_manager.init_app(app)
     csrf.init_app(app)
 
