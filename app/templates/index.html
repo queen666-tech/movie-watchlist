@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Home | Movie Watchlist{% endblock %}
+
+{% block content %}
+
+<h1 class="mb-4">Discover <span class="accent-text">Movies.</span></h1>
+
+<!-- Search Bar -->
+<form id="search-form" class="d-flex gap-2 mb-5" role="search">
+    <input
+        type="search"
+        id="search-input"
+        name="query"
+        class="form-control"
+        placeholder="Search movies by title..."
+        aria-label="Search movies"
+        required
+    >
+
+    <button type="submit" class="btn btn-primary search-btn">
+        <i class="bi bi-search"></i>
+        <span>Search</span>
+    </button>
+</form>
+
+<!-- Popular Movies -->
+<section class="mt-5">
+
+    <h2 id="movie-list-title" class="mb-4">Popular <span class="accent-text">Movies.</span></h2>
+
+    <!-- Movie Grid -->
+    <div id="movie-list" class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-4">
+        {% for movie in movies %}
+            {% include 'components/movie_card.html' %}
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    <nav aria-label="Movie pagination" class="mt-5">
+        <ul class="pagination justify-content-center" id="movie-pagination">
+            <li class="page-item disabled">
+                <button class="page-link" type="button" aria-label="Previous page"><i class="bi bi-chevron-left"></i></button>
+            </li>
+            <li class="page-item active"><button class="page-link" type="button" aria-current="page">1</button></li>
+            <li class="page-item"><button class="page-link" type="button">2</button></li>
+            <li class="page-item"><button class="page-link" type="button">3</button></li>
+            <li class="page-item">
+                <button class="page-link" type="button" aria-label="Next page"><i class="bi bi-chevron-right"></i></button>
+            </li>
+        </ul>
+    </nav>
+
+</section>
+
+{% endblock %}

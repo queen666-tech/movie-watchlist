@@ -1,0 +1,470 @@
+/* ========================================
+   1. Global
+======================================== */
+
+:root {
+    --bg: #0c101b;
+    --surface: #171d2b;
+    --border: #2a3242;
+    --text: #f5f5f5;
+    --muted: #a4aab8;
+    --accent: #f4c95d;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding-top: 48px;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+}
+
+main {
+    flex: 1;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.accent-text {
+    color: var(--accent);
+}
+
+
+/* ========================================
+   2. Typography
+======================================== */
+
+h1,
+h2,
+h3 {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+h1 {
+    color: var(--text);
+    font-size: 56px;
+    font-weight: 800;
+    letter-spacing: -1.5px;
+}
+
+h2 {
+    color: var(--text);
+    font-size: 36px;
+    letter-spacing: -0.7px;
+}
+
+h5 {
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+
+/* ========================================
+   3. Navbar
+======================================== */
+
+.navbar {
+    background-color: var(--bg) !important;
+    border-bottom: 1px solid var(--border);
+    padding: 10px 0;
+}
+
+.navbar-brand {
+    color: var(--text);
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.navbar-brand:hover {
+    color: var(--text);
+}
+
+.brand-icon {
+    color: var(--accent);
+    font-size: 22px;
+    margin-right: 8px;
+}
+
+.nav-link {
+    color: var(--muted);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-left: 12px;
+}
+
+.nav-link:hover,
+.nav-link.active {
+    color: var(--accent) !important;
+}
+
+.login-link {
+    color: var(--accent) !important;
+    border: 1px solid var(--accent);
+    border-radius: 5px;
+    padding: 6px 18px !important;
+    text-align: center;
+    transition: all 0.2s ease;
+}
+
+.login-link:hover {
+    background-color: var(--accent);
+    color: var(--bg) !important;
+}
+
+
+/* ========================================
+   4. Footer
+======================================== */
+
+footer {
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 13px;
+}
+
+
+/* ========================================
+   5. Forms
+======================================== */
+
+.form-control,
+.form-select {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+}
+
+.form-control:focus,
+.form-select:focus {
+    background-color: var(--surface);
+    border-color: var(--accent);
+    color: var(--text);
+    box-shadow: none;
+}
+
+.form-control::placeholder {
+    color: var(--muted);
+}
+
+.form-label {
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+
+/* ========================================
+   6. Buttons
+======================================== */
+
+.btn {
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.btn-primary {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+}
+
+.btn-primary:hover {
+    background-color: #e5b947;
+    border-color: #e5b947;
+    color: var(--bg);
+}
+
+.btn-outline-light {
+    border-color: var(--border);
+    color: var(--text);
+}
+
+.btn-outline-light:hover,
+.btn-outline-light.active {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+}
+
+
+/* ========================================
+   7. Search Bar
+======================================== */
+
+#search-form {
+    max-width: 750px;
+}
+
+#search-input {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 14px 18px;
+    font-size: 14px;
+}
+
+#search-input:focus {
+    border-color: var(--accent);
+    box-shadow: none;
+}
+
+#search-input::placeholder {
+    color: var(--muted);
+}
+
+.search-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: auto;
+    min-width: 120px;
+    padding: 12px 24px;
+    white-space: nowrap;
+}
+
+
+/* ========================================
+   8. Movie Cards
+======================================== */
+
+.movie-card {
+    height: 100%;
+}
+
+.movie-poster {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+.movie-card h5 {
+    margin-bottom: 6px;
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.movie-card .text-secondary {
+    color: var(--muted) !important;
+    font-size: 13px;
+}
+
+/* Watchlist Cards */
+.watchlist-card {
+    display: flex;
+    height: 100%;
+    min-height: 250px;
+    overflow: hidden;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.watchlist-poster {
+    width: 32%;
+    flex-shrink: 0;
+    object-fit: cover;
+}
+
+.watchlist-card-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    padding: 24px;
+}
+
+.watchlist-card-body h5 {
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.movie-year {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.movie-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 9px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.status-watched {
+    color: #9cdbc0;
+    background-color: #173128;
+    border-color: #386852;
+}
+
+.status-planned {
+    color: var(--accent);
+    background-color: #302819;
+    border-color: #806534;
+}
+
+.rating-tag {
+    color: var(--accent);
+    background-color: var(--surface);
+    border-color: #806534;
+}
+
+.movie-notes {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+    margin-bottom: 16px;
+}
+
+.watchlist-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    font-size: 15px;
+}
+
+.watchlist-icon-btn.delete-icon-btn:hover {
+    background-color: #dc3545;
+    border-color: #dc3545;
+    color: #fff;
+}
+
+
+/* ========================================
+   9. Pagination
+======================================== */
+
+.pagination {
+    gap: 8px;
+}
+
+.page-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    height: 40px;
+    padding: 8px 15px;
+    background-color: transparent;
+    border: 1px solid var(--border);
+    border-radius: 6px !important;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.page-link:hover {
+    background-color: var(--surface);
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.page-item.active .page-link {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+}
+
+.page-item.disabled .page-link {
+    background-color: transparent;
+    border-color: var(--border);
+    color: #555d6b;
+}
+
+
+/* ========================================
+   10. Personal Watchlist
+======================================== */
+
+#watchlist-empty:not([hidden]) {
+    min-height: 55vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+
+/* ========================================
+   11. Modals
+======================================== */
+
+.modal-content {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.modal-header,
+.modal-footer {
+    border-color: var(--border);
+}
+
+.modal-title {
+    color: var(--text);
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 30px;
+    font-weight: 700;
+}
+
+.modal .form-control,
+.modal .form-select {
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+}
+
+.modal .form-control:focus,
+.modal .form-select:focus {
+    border-color: var(--accent);
+    box-shadow: none;
+}
+
+
+/* ========================================
+   12. Authentication Pages
+======================================== */
+
+.auth-container {
+    max-width: 420px;
+    margin: 30px auto;
+}
+
+.auth-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.auth-link:hover {
+    text-decoration: underline;
+}

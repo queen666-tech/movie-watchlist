@@ -1,0 +1,69 @@
+<!-- Watchlist Card - Personal Page -->
+<div class="col">
+    <div class="watchlist-card" data-movie-id="{{ movie.tmdb_id }}" data-collection-id="{{ movie.id }}">
+
+        <!-- Poster -->
+        <img src="{{ movie.poster_url }}" class="watchlist-poster" alt="{{ movie.title }} poster">
+
+        <!-- Movie Details -->
+        <div class="watchlist-card-body">
+
+            <!-- Status & Rating -->
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                <span class="movie-tag status-{{ movie.status }}">
+                    {% if movie.status == 'watched' %}
+                        Watched
+                    {% else %}
+                        Want to Watch
+                    {% endif %}
+                </span>
+
+                {% if movie.rating is not none %}
+                    <span class="movie-tag rating-tag">
+                        ★ {{ movie.rating }}/10
+                    </span>
+                {% endif %}
+            </div>
+
+            <!-- Title & Year -->
+            <div class="d-flex align-items-baseline flex-wrap gap-2 mb-2">
+                <h5 class="mb-0">{{ movie.title }}</h5>
+                <span class="movie-year">{{ movie.release_year }}</span>
+            </div>
+
+            <!-- Notes -->
+            {% if movie.notes %}
+                <p class="movie-notes">{{ movie.notes }}</p>
+            {% endif %}
+
+            <!-- Action Buttons -->
+            <div class="d-flex justify-content-end gap-2 mt-auto">
+
+                <!-- Edit -->
+                <button
+                    type="button"
+                    class="btn btn-outline-light watchlist-icon-btn edit-movie-btn"
+                    data-collection-id="{{ movie.id }}"
+                    data-bs-toggle="modal"
+                    data-bs-target="#editMovieModal"
+                    aria-label="Edit {{ movie.title }}"
+                    title="Edit">
+                    <i class="bi bi-pencil"></i>
+                </button>
+
+                <!-- Delete -->
+                <button
+                    type="button"
+                    class="btn btn-outline-light watchlist-icon-btn delete-icon-btn remove-movie-btn"
+                    data-collection-id="{{ movie.id }}"
+                    data-bs-toggle="modal"
+                    data-bs-target="#removeMovieModal"
+                    aria-label="Remove {{ movie.title }}"
+                    title="Remove">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
