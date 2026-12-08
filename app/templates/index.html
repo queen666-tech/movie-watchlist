@@ -1,15 +1,23 @@
 {% extends "base.html" %}
 {% block title %}Discover Movies | Movie Watchlist{% endblock %}
+{% block body_class %}discover-page{% endblock %}
 {% block content %}
-<h1 class="mb-4">Discover <span class="accent-text">Movies.</span></h1>
-<form id="search-form" class="d-flex gap-2 mb-5" role="search">
-  <input type="search" id="search-input" name="query" maxlength="120" class="form-control" placeholder="Search movies by title..." aria-label="Search movies" required>
-  <button type="submit" class="btn btn-primary search-btn"><i class="bi bi-search"></i><span>Search</span></button>
-</form>
-<section>
-  <h2 id="movie-list-title" class="mb-4">Search <span class="accent-text">Results.</span></h2>
-  <p id="search-hint" class="text-secondary">Search for a film to get started.</p>
-  <div id="movie-list" class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-4"></div>
+<section class="discover-hero" aria-labelledby="discover-heading">
+    <div class="hero-inner">
+        <h1 id="discover-heading">Discover Movies.</h1>
+        <p>Search great films, explore popular titles, and build your personal watchlist.</p>
+        <form id="search-form" class="search-form" role="search">
+        <label class="visually-hidden" for="search-input">Movie title</label>
+        <i class="bi bi-search search-icon" aria-hidden="true"></i>
+        <input id="search-input" name="query" type="search" class="form-control" maxlength="120" placeholder="Search movies by title..." required>
+        <button type="submit" class="btn btn-primary search-btn">Search</button>
+        </form>
+    </div>
+</section>
+<section class="movie-section" aria-labelledby="movie-list-title">
+    <div class="section-heading"><h2 id="movie-list-title">Popular Movies</h2><span class="section-rule" aria-hidden="true"></span></div>
+    <p id="search-hint" class="empty-copy">Search for a film to discover movies.</p>
+    <div id="movie-list" class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3 g-xl-4"></div>
 </section>
 {% include 'components/movie_card.html' %}
 {% endblock %}

@@ -1,22 +1,80 @@
-<!-- Browser-side template populated from /api/watchlist + /api/movies/{tmdb_id}. -->
+<!-- Watchlist Card - Personal Page -->
 <template id="watchlist-card-template">
-  <div class="col">
-    <div class="watchlist-card" data-movie-id="" data-collection-id="">
-      <img class="watchlist-poster" alt="" loading="lazy">
-      <div class="watchlist-card-body">
-        <div class="d-flex justify-content-between align-items-start gap-2 mb-3 flex-wrap">
-          <span class="movie-tag movie-status"></span>
-          <span class="movie-tag rating-tag movie-personal-rating" hidden></span>
-        </div>
-        <div class="d-flex align-items-baseline flex-wrap gap-2 mb-2">
-          <h5 class="mb-0 movie-title"></h5><span class="movie-year"></span>
-        </div>
-        <p class="movie-notes" hidden></p>
-        <div class="d-flex justify-content-end gap-2 mt-auto">
-          <button type="button" class="btn btn-outline-light watchlist-icon-btn edit-movie-btn" data-bs-toggle="modal" data-bs-target="#editMovieModal" aria-label="Edit movie" title="Edit"><i class="bi bi-pencil"></i></button>
-          <button type="button" class="btn btn-outline-light watchlist-icon-btn delete-icon-btn remove-movie-btn" data-bs-toggle="modal" data-bs-target="#removeMovieModal" aria-label="Remove movie" title="Remove"><i class="bi bi-trash"></i></button>
-        </div>
-      </div>
+    <div class="col">
+        <article class="watchlist-card" data-movie-id="" data-collection-id="">
+            <div class="ticket-stub">
+
+                <!-- Ticket Header -->
+                <div class="ticket-stub-top">
+                    <span>THE FILM COLLECTION</span>
+                    <span>ENJOY THE SHOW</span>
+                </div>
+
+                <!-- Movie Content -->
+                <div class="watchlist-card-main">
+
+                    <!-- Movie Poster -->
+                    <img class="watchlist-poster" alt="" loading="lazy">
+
+                    <!-- Movie Details -->
+                    <div class="watchlist-card-body">
+
+                        <!-- Title & Year -->
+                        <div class="watchlist-heading">
+                            <h3 class="movie-title"></h3>
+                            <span class="movie-year"></span>
+                        </div>
+
+                        <!-- Status & Rating -->
+                        <div class="watchlist-tags">
+                            <span class="movie-tag movie-status"></span>
+                            <span class="movie-tag rating-tag movie-personal-rating" hidden></span>
+                        </div>
+
+                        <!-- Notes -->
+                        <p class="movie-notes" hidden></p>
+
+                        <!-- Footer + Edit/Delete -->
+                        <div class="watchlist-card-bottom">
+                            <div class="ticket-foot watchlist-ticket-foot">
+                                <span>YOUR TICKET TO CINEMA</span>
+                                <span class="archive-number">ADMIT ONE</span>
+                            </div>
+
+                            <div class="card-actions">
+                                <div class="card-actions">
+
+                                    <!-- Edit -->
+                                    <button
+                                        type="button"
+                                        class="btn btn-outline-light watchlist-icon-btn edit-movie-btn"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#editMovieModal"
+                                        aria-label="Edit movie"
+                                        title="Edit"
+                                    >
+                                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                                    </button>
+
+                                    <!-- Delete -->
+                                    <button
+                                        type="button"
+                                        class="btn btn-outline-light watchlist-icon-btn delete-icon-btn remove-movie-btn"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#removeMovieModal"
+                                        aria-label="Remove movie"
+                                        title="Remove"
+                                    >
+                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                    </button>
+
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </article>
     </div>
-  </div>
 </template>

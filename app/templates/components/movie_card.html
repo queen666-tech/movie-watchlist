@@ -1,13 +1,35 @@
-<!-- Browser-side template. JavaScript fills the fields using API JSON (not server-side movie loops). -->
+<!-- Movie Card - Home / Discover -->
 <template id="movie-card-template">
-  <div class="col">
-    <div class="movie-card" data-movie-id="">
-      <img class="movie-poster" alt="" loading="lazy">
-      <div class="mt-3">
-        <h5 class="movie-title"></h5>
-        <p class="text-secondary mb-2 movie-meta"></p>
-        <button type="button" class="btn btn-outline-light w-100 add-watchlist-btn">Add to Watchlist</button>
-      </div>
+    <div class="col">
+        <article class="movie-card" data-movie-id="">
+
+            <!-- Ticket Header -->
+            <div class="ticket-top">
+                <span>THE FILM COLLECTION</span>
+                <span class="ticket-number">ENJOY THE SHOW</span>
+            </div>
+
+            <!-- Movie Poster -->
+            <img class="movie-poster" alt="" loading="lazy">
+
+            <!-- Movie Details -->
+            <div class="movie-card-details">
+                <h3 class="movie-title"></h3>
+                <p class="movie-meta"></p>
+
+                <!-- Add to Watchlist -->
+                <button type="button" class="btn btn-primary add-watchlist-btn w-100">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    Add to Watchlist
+                </button>
+            </div>
+
+            <!-- Ticket Footer -->
+            <div class="ticket-foot">
+                <span>YOUR TICKET TO CINEMA</span>
+                <span class="ticket-ref">ADMIT ONE</span>
+            </div>
+
+        </article>
     </div>
-  </div>
 </template>

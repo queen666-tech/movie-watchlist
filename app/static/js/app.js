@@ -7,244 +7,250 @@ let currentUser = null;
 let selectedFilter = 'all';
 let watchlistRows = [];
 let selectedRecordId = null;
+let notificationTimer = null;
 const movieCache = new Map();
 
 function notify(message, error = false) {
-  const target = $('notice');
-  if (!target) return;
-  target.className = `alert ${error ? 'alert-danger' : 'alert-info'} mt-3`;
-  target.textContent = message;
+    const target = $('notice');
+    if (!target) return;
+    clearTimeout(notificationTimer);
+    target.className = `alert ${error ? 'alert-danger' : 'alert-info'}`;
+    target.textContent = message;
+    target.hidden = false;
+    notificationTimer = setTimeout(() => {
+        target.hidden = true;
+    }, error ? 5000 : 3000);
 }
 async function initializeCsrf() {
-  const response = await fetch('/api/auth/csrf', { credentials: 'same-origin' });
-  if (!response.ok) throw new Error('Could not initialise session');
-  csrfToken = (await response.json()).csrf_token;
+    const response = await fetch('/api/auth/csrf', { credentials: 'same-origin' });
+    if (!response.ok) throw new Error('Could not initialise session');
+    csrfToken = (await response.json()).csrf_token;
 }
 async function api(path, options = {}) {
-  const method = (options.method || 'GET').toUpperCase();
-  const headers = {...options.headers};
-  if (!['GET', 'HEAD'].includes(method)) headers['X-CSRFToken'] = csrfToken;
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
-  const response = await fetch(path, { ...options, method, headers, credentials:'same-origin' });
-  const data = response.status === 204 ? null : await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data?.error || `HTTP ${response.status}`);
-  return data;
+    const method = (options.method || 'GET').toUpperCase();
+    const headers = {...options.headers};
+    if (!['GET', 'HEAD'].includes(method)) headers['X-CSRFToken'] = csrfToken;
+    if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+    const response = await fetch(path, { ...options, method, headers, credentials:'same-origin' });
+    const data = response.status === 204 ? null : await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data?.error || `HTTP ${response.status}`);
+    return data;
 }
 async function refreshIdentity() {
-  try {
-    const info = await api('/api/auth/me');
-    currentUser = info.user;
-    signedIn = true;
-  } catch (err) {
-    // A 401 means there is no signed-in user; other failures should be reported by callers.
-    currentUser = null;
-    signedIn = false;
-  }
-  if ($('whoami')) {
-    $('whoami').hidden = !signedIn;
-    $('whoami').textContent = signedIn ? `Hi, ${currentUser.username}` : '';
-  }
-  if ($('logout')) $('logout').hidden = !signedIn;
-  if ($('login-nav')) $('login-nav').hidden = signedIn;
-  return signedIn;
+    try {
+        const info = await api('/api/auth/me');
+        currentUser = info.user;
+        signedIn = true;
+    } catch (err) {
+        // A 401 means there is no signed-in user; other failures should be reported by callers.
+        currentUser = null;
+        signedIn = false;
+    }
+    if ($('whoami')) {
+        $('whoami').hidden = !signedIn;
+        $('whoami').textContent = signedIn ? `Hi, ${currentUser.username}` : '';
+    }
+    if ($('logout')) $('logout').hidden = !signedIn;
+    if ($('login-nav')) $('login-nav').hidden = signedIn;
+    return signedIn;
 }
 function movieYear(movie) {return (movie?.release_date || '').slice(0, 4) || '—';}
 function movieRating(movie) {
-  const rating = Number(movie?.vote_average);
-  return Number.isFinite(rating) ? rating.toFixed(1) : '—';
+    const rating = Number(movie?.vote_average);
+    return Number.isFinite(rating) ? rating.toFixed(1) : '—';
 }
 function setPoster(img, movie) {
-  img.alt = `${movie.title || 'Movie'} poster`;
-  if (movie.poster_url) img.src = movie.poster_url;
-  else { img.removeAttribute('src'); img.alt = 'Poster unavailable'; }
+    img.alt = `${movie.title || 'Movie'} poster`;
+    if (movie.poster_url) img.src = movie.poster_url;
+    else { img.removeAttribute('src'); img.alt = 'Poster unavailable'; }
 }
 function renderMovieCard(movie) {
-  const node = $('movie-card-template').content.firstElementChild.cloneNode(true);
-  const card = node.querySelector('.movie-card');
-  card.dataset.movieId = movie.tmdb_id;
-  setPoster(node.querySelector('.movie-poster'), movie);
-  node.querySelector('.movie-title').textContent = movie.title || 'Untitled';
-  node.querySelector('.movie-meta').textContent = `${movieYear(movie)} · ★ ${movieRating(movie)}`;
-  node.querySelector('.add-watchlist-btn').dataset.movieId = movie.tmdb_id;
-  return node;
+    const node = $('movie-card-template').content.firstElementChild.cloneNode(true);
+    const card = node.querySelector('.movie-card');
+    card.dataset.movieId = movie.tmdb_id;
+    setPoster(node.querySelector('.movie-poster'), movie);
+    node.querySelector('.movie-title').textContent = movie.title || 'Untitled';
+    node.querySelector('.movie-meta').textContent = `${movieYear(movie)} · ★ ${movieRating(movie)}`;
+    node.querySelector('.add-watchlist-btn').dataset.movieId = movie.tmdb_id;
+    return node;
 }
 function renderSearchResults(movies) {
-  const list = $('movie-list');
-  if (!list) return;
-  list.replaceChildren(...movies.map(renderMovieCard));
-  $('search-hint').hidden = movies.length > 0;
-  if (!movies.length) $('search-hint').textContent = 'No matching movies.';
+    const list = $('movie-list');
+    if (!list) return;
+    list.replaceChildren(...movies.map(renderMovieCard));
+    $('search-hint').hidden = movies.length > 0;
+    if (!movies.length) $('search-hint').textContent = 'No matching movies.';
 }
 async function searchMovies(event) {
-  event.preventDefault();
-  const query = $('search-input').value.trim();
-  if (!query) return;
-  notify('Searching movies…');
-  try {
-    const data = await api(`/api/movies/search?q=${encodeURIComponent(query)}`);
-    const movies = Array.isArray(data.results) ? data.results : [];
-    movies.forEach(movie => movieCache.set(movie.tmdb_id, movie));
-    renderSearchResults(movies);
-    notify(`Found ${data.total_results ?? movies.length} result(s).`);
-  } catch (err) { notify(err.message, true); }
+    event.preventDefault();
+    const query = $('search-input').value.trim();
+    if (!query) return;
+    notify('Searching movies…');
+    try {
+        const data = await api(`/api/movies/search?q=${encodeURIComponent(query)}`);
+        const movies = Array.isArray(data.results) ? data.results : [];
+        movies.forEach(movie => movieCache.set(movie.tmdb_id, movie));
+        renderSearchResults(movies);
+        notify(`Found ${data.total_results ?? movies.length} result(s).`);
+    } catch (err) { notify(err.message, true); }
 }
 async function addToWatchlist(id) {
-  if (!signedIn) { notify('Please log in before adding movies.', true); return; }
-  try {
-    await api('/api/watchlist', {method: 'POST', body: JSON.stringify({tmdb_id: Number(id), status: 'planned'})});
-    notify('Added to watchlist!');
-  } catch (err) { notify(err.message, true); }
+    if (!signedIn) { notify('Please log in before adding movies.', true); return; }
+    try {
+        await api('/api/watchlist', {method: 'POST', body: JSON.stringify({tmdb_id: Number(id), status: 'planned'})});
+        notify('Added to watchlist!');
+    } catch (err) { notify(err.message, true); }
 }
 function renderWatchlistCard(row) {
-  const node = $('watchlist-card-template').content.firstElementChild.cloneNode(true);
-  const movie = row.movie || {};
-  const card = node.querySelector('.watchlist-card');
-  card.dataset.movieId = row.tmdb_id;
-  card.dataset.collectionId = row.id;
-  setPoster(node.querySelector('.watchlist-poster'), {...movie, title: movie.title || `Movie #${row.tmdb_id}`});
-  node.querySelector('.movie-title').textContent = movie.title || `Movie #${row.tmdb_id}`;
-  node.querySelector('.movie-year').textContent = movieYear(movie);
-  const status = node.querySelector('.movie-status');
-  status.textContent = row.status === 'watched' ? 'Watched' : 'Want to Watch';
-  status.classList.add(row.status === 'watched' ? 'status-watched' : 'status-planned');
-  const rating = node.querySelector('.movie-personal-rating');
-  rating.hidden = row.rating == null;
-  if (row.rating != null) rating.textContent = `★ ${row.rating}/10`;
-  const notes = node.querySelector('.movie-notes');
-  notes.hidden = !row.notes;
-  if (row.notes) notes.textContent = row.notes;
-  for (const action of ['edit', 'remove']) {
-    const button = node.querySelector(`.${action}-movie-btn`);
-    button.dataset.collectionId = row.id;
-    button.setAttribute('aria-label', `${action === 'edit' ? 'Edit' : 'Remove'} ${movie.title || 'movie'}`);
-  }
-  return node;
+    const node = $('watchlist-card-template').content.firstElementChild.cloneNode(true);
+    const movie = row.movie || {};
+    const card = node.querySelector('.watchlist-card');
+    card.dataset.movieId = row.tmdb_id;
+    card.dataset.collectionId = row.id;
+    setPoster(node.querySelector('.watchlist-poster'), {...movie, title: movie.title || `Movie #${row.tmdb_id}`});
+    node.querySelector('.movie-title').textContent = movie.title || `Movie #${row.tmdb_id}`;
+    node.querySelector('.movie-year').textContent = movieYear(movie);
+    const status = node.querySelector('.movie-status');
+    status.textContent = row.status === 'watched' ? 'Watched' : 'Want to Watch';
+    status.classList.add(row.status === 'watched' ? 'status-watched' : 'status-planned');
+    const rating = node.querySelector('.movie-personal-rating');
+    rating.hidden = row.rating == null;
+    if (row.rating != null) rating.textContent = `★ ${row.rating}/10`;
+    const notes = node.querySelector('.movie-notes');
+    notes.hidden = !row.notes;
+    if (row.notes) notes.textContent = row.notes;
+    for (const action of ['edit', 'remove']) {
+        const button = node.querySelector(`.${action}-movie-btn`);
+        button.dataset.collectionId = row.id;
+        button.setAttribute('aria-label', `${action === 'edit' ? 'Edit' : 'Remove'} ${movie.title || 'movie'}`);
+    }
+    return node;
 }
 function showWatchlist() {
-  if (!$('watchlist')) return;
-  const rows = watchlistRows.filter(row => selectedFilter === 'all' || row.status === selectedFilter);
-  $('watchlist').replaceChildren(...rows.map(renderWatchlistCard));
-  $('watchlist-section').hidden = !watchlistRows.length;
-  $('watchlist-filters').hidden = !watchlistRows.length;
-  $('watchlist-empty').hidden = Boolean(watchlistRows.length);
-  // When a filter has no matches, don't claim the entire watchlist is empty.
-  if (watchlistRows.length && !rows.length) {
-    const p = document.createElement('p');
-    p.className = 'text-secondary col-12';
-    p.textContent = 'No movies in this category.';
-    $('watchlist').append(p);
-  }
+    if (!$('watchlist')) return;
+    const rows = watchlistRows.filter(row => selectedFilter === 'all' || row.status === selectedFilter);
+    $('watchlist').replaceChildren(...rows.map(renderWatchlistCard));
+    $('watchlist-section').hidden = !watchlistRows.length;
+    $('watchlist-filters').hidden = !watchlistRows.length;
+    $('watchlist-empty').hidden = Boolean(watchlistRows.length);
+    // When a filter has no matches, don't claim the entire watchlist is empty.
+    if (watchlistRows.length && !rows.length) {
+        const p = document.createElement('p');
+        p.className = 'text-secondary col-12';
+        p.textContent = 'No movies in this category.';
+        $('watchlist').append(p);
+    }
 }
 async function loadWatchlist() {
-  if (!$('watchlist')) return;
-  if (!signedIn) {
-    $('watchlist-logged-out').hidden = false;
-    $('watchlist-empty').hidden = true;
-    $('watchlist-section').hidden = true;
-    $('watchlist-filters').hidden = true;
-    return;
-  }
-  $('watchlist-logged-out').hidden = true;
-  try {
-    const data = await api('/api/watchlist');
-    const items = Array.isArray(data.items) ? data.items : [];
-    watchlistRows = await Promise.all(items.map(async row => {
-      let movie = movieCache.get(row.tmdb_id);
-      if (!movie) {
-        try {movie = await api(`/api/movies/${row.tmdb_id}`);movieCache.set(row.tmdb_id, movie);}
-        catch (_err) {movie = null;}
-      }
-      return {...row, movie};
-    }));
-    showWatchlist();
-  } catch (err) { notify(err.message, true); }
+    if (!$('watchlist')) return;
+    if (!signedIn) {
+        $('watchlist-logged-out').hidden = false;
+        $('watchlist-empty').hidden = true;
+        $('watchlist-section').hidden = true;
+        $('watchlist-filters').hidden = true;
+        return;
+    }
+    $('watchlist-logged-out').hidden = true;
+    try {
+        const data = await api('/api/watchlist');
+        const items = Array.isArray(data.items) ? data.items : [];
+        watchlistRows = await Promise.all(items.map(async row => {
+        let movie = movieCache.get(row.tmdb_id);
+        if (!movie) {
+            try {movie = await api(`/api/movies/${row.tmdb_id}`);movieCache.set(row.tmdb_id, movie);}
+            catch (_err) {movie = null;}
+        }
+        return {...row, movie};
+        }));
+        showWatchlist();
+    } catch (err) { notify(err.message, true); }
 }
 function openEdit(rowId) {
-  const row = watchlistRows.find(x => Number(x.id) === Number(rowId));
-  if (!row) return;
-  $('collection-id').value = row.id;
-  $('movie-status').value = row.status;
-  $('movie-rating').value = row.rating == null ? '' : String(row.rating);
-  $('movie-notes').value = row.notes || '';
+    const row = watchlistRows.find(x => Number(x.id) === Number(rowId));
+    if (!row) return;
+    $('collection-id').value = row.id;
+    $('movie-status').value = row.status;
+    $('movie-rating').value = row.rating == null ? '' : String(row.rating);
+    $('movie-notes').value = row.notes || '';
 }
 async function saveEdit(event) {
-  event.preventDefault();
-  const rating = $('movie-rating').value;
-  try {
-    await api(`/api/watchlist/${$('collection-id').value}`, {
-      method: 'PATCH',
-      body: JSON.stringify({status: $('movie-status').value, rating: rating ? Number(rating) : null, notes: $('movie-notes').value})
-    });
-    bootstrap.Modal.getOrCreateInstance($('editMovieModal')).hide();
-    notify('Watchlist updated.');
-    await loadWatchlist();
-  } catch (err) {notify(err.message, true);}
+    event.preventDefault();
+    const rating = $('movie-rating').value;
+    try {
+        await api(`/api/watchlist/${$('collection-id').value}`, {
+        method: 'PATCH',
+        body: JSON.stringify({status: $('movie-status').value, rating: rating ? Number(rating) : null, notes: $('movie-notes').value})
+        });
+        bootstrap.Modal.getOrCreateInstance($('editMovieModal')).hide();
+        notify('Watchlist updated.');
+        await loadWatchlist();
+    } catch (err) {notify(err.message, true);}
 }
 async function deleteSelected() {
-  if (selectedRecordId == null) return;
-  try {
-    await api(`/api/watchlist/${selectedRecordId}`, {method: 'DELETE'});
-    bootstrap.Modal.getOrCreateInstance($('removeMovieModal')).hide();
-    selectedRecordId = null;
-    notify('Movie removed.');
-    await loadWatchlist();
-  } catch (err) {notify(err.message, true);}
+    if (selectedRecordId == null) return;
+    try {
+        await api(`/api/watchlist/${selectedRecordId}`, {method: 'DELETE'});
+        bootstrap.Modal.getOrCreateInstance($('removeMovieModal')).hide();
+        selectedRecordId = null;
+        notify('Movie removed.');
+        await loadWatchlist();
+    } catch (err) {notify(err.message, true);}
 }
 async function authSubmit(event, kind) {
-  event.preventDefault();
-  const prefix = kind === 'register' ? 'register' : 'login';
-  const password = $(`${prefix}-password`).value;
-  if (kind === 'register' && password !== $('confirm-password').value) {
-    notify('Passwords do not match.', true);
-    return;
-  }
-  const body = {email: $(`${prefix}-email`).value, password};
-  if (kind === 'register') body.username = $('register-username').value;
-  try {
-    await api(`/api/auth/${kind}`, {method: 'POST', body: JSON.stringify(body)});
-    await initializeCsrf();
-    await refreshIdentity();
-    window.location.assign('/personal');
-  } catch (err) {notify(err.message, true);}
+    event.preventDefault();
+    const prefix = kind === 'register' ? 'register' : 'login';
+    const password = $(`${prefix}-password`).value;
+    if (kind === 'register' && password !== $('confirm-password').value) {
+        notify('Passwords do not match.', true);
+        return;
+    }
+    const body = {email: $(`${prefix}-email`).value, password};
+    if (kind === 'register') body.username = $('register-username').value;
+    try {
+        await api(`/api/auth/${kind}`, {method: 'POST', body: JSON.stringify(body)});
+        await initializeCsrf();
+        await refreshIdentity();
+        window.location.assign('/personal');
+    } catch (err) {notify(err.message, true);}
 }
 async function logout() {
-  try {
-    await api('/api/auth/logout', {method: 'POST'});
-    await initializeCsrf();
-    await refreshIdentity();
-    window.location.assign('/login');
-  } catch (err) {notify(err.message, true);}
+    try {
+        await api('/api/auth/logout', {method: 'POST'});
+        await initializeCsrf();
+        await refreshIdentity();
+        window.location.assign('/login');
+    } catch (err) {notify(err.message, true);}
 }
 async function start() {
-  if ($('search-form')) $('search-form').addEventListener('submit', searchMovies);
-  if ($('movie-list')) $('movie-list').addEventListener('click', event => {
-    const btn = event.target.closest('.add-watchlist-btn');
-    if (btn) addToWatchlist(btn.dataset.movieId);
-  });
-  if ($('login-form')) $('login-form').addEventListener('submit', event => authSubmit(event, 'login'));
-  if ($('register-form')) $('register-form').addEventListener('submit', event => authSubmit(event, 'register'));
-  if ($('logout')) $('logout').addEventListener('click', logout);
-  if ($('watchlist')) {
-    $('watchlist').addEventListener('click', event => {
-      const edit = event.target.closest('.edit-movie-btn');
-      const remove = event.target.closest('.remove-movie-btn');
-      if (edit) openEdit(edit.dataset.collectionId);
-      if (remove) selectedRecordId = Number(remove.dataset.collectionId);
+    if ($('search-form')) $('search-form').addEventListener('submit', searchMovies);
+    if ($('movie-list')) $('movie-list').addEventListener('click', event => {
+        const btn = event.target.closest('.add-watchlist-btn');
+        if (btn) addToWatchlist(btn.dataset.movieId);
     });
-    for (const btn of document.querySelectorAll('#watchlist-filters [data-filter]')) {
-      btn.addEventListener('click', () => {
-        selectedFilter = btn.dataset.filter;
-        document.querySelectorAll('#watchlist-filters [data-filter]').forEach(b => b.classList.toggle('active', b === btn));
-        showWatchlist();
-      });
+    if ($('login-form')) $('login-form').addEventListener('submit', event => authSubmit(event, 'login'));
+    if ($('register-form')) $('register-form').addEventListener('submit', event => authSubmit(event, 'register'));
+    if ($('logout')) $('logout').addEventListener('click', logout);
+    if ($('watchlist')) {
+        $('watchlist').addEventListener('click', event => {
+        const edit = event.target.closest('.edit-movie-btn');
+        const remove = event.target.closest('.remove-movie-btn');
+        if (edit) openEdit(edit.dataset.collectionId);
+        if (remove) selectedRecordId = Number(remove.dataset.collectionId);
+        });
+        for (const btn of document.querySelectorAll('#watchlist-filters [data-filter]')) {
+        btn.addEventListener('click', () => {
+            selectedFilter = btn.dataset.filter;
+            document.querySelectorAll('#watchlist-filters [data-filter]').forEach(b => b.classList.toggle('active', b === btn));
+            showWatchlist();
+        });
+        }
+        $('edit-movie-form').addEventListener('submit', saveEdit);
+        $('confirm-remove').addEventListener('click', deleteSelected);
     }
-    $('edit-movie-form').addEventListener('submit', saveEdit);
-    $('confirm-remove').addEventListener('click', deleteSelected);
-  }
-  try {
-    await initializeCsrf();
-    await refreshIdentity();
-    await loadWatchlist();
-  } catch (err) {notify(err.message, true);}
+    try {
+        await initializeCsrf();
+        await refreshIdentity();
+        await loadWatchlist();
+    } catch (err) {notify(err.message, true);}
 }
 document.addEventListener('DOMContentLoaded', start);

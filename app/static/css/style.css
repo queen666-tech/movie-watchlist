@@ -1,487 +1,876 @@
-/* ========================================
-   1. Global
-======================================== */
+/* ===== 1. Global Styles & Theme Variables ===== */
 
 :root {
-    --bg: #0c101b;
-    --surface: #171d2b;
-    --border: #2a3242;
-    --text: #f5f5f5;
-    --muted: #a4aab8;
-    --accent: #f4c95d;
+    --bg: #fff8ed;
+    --surface: #fff0d8;
+    --paper: #fff3df;
+    --paper-light: #fffaf2;
+    --text: #421d17;
+    --muted: #836552;
+    --accent: #bd5842;
+    --accent-hover: #a84330;
+    --border: #e7bb94;
+    --line: #b87c6b;
+    --bs-body-bg: var(--bg);
+    --bs-body-color: var(--text);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-padding-top: 85px;
 }
 
 body {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    padding-top: 48px;
-    background-color: var(--bg);
+    padding-top: 74px;
+    margin: 0;
+    background: radial-gradient(ellipse at 50% 12%, #fffdf7 0, var(--bg) 49%, #fdf2e1 100%);
     color: var(--text);
-    font-family: 'Inter', sans-serif;
-    font-size: 16px;
+    font: 400 15px/1.55 "DM Sans", Arial, sans-serif;
 }
 
 main {
     flex: 1;
+    padding-top: 0;
+    padding-bottom: 88px;
 }
 
 [hidden] {
     display: none !important;
 }
 
+.site-width {
+    max-width: 1510px;
+    padding-right: clamp(20px, 2.7vw, 52px);
+    padding-left: clamp(20px, 2.7vw, 52px);
+}
+
+h1, h2, h3, h4, h5, .navbar-brand {
+    font-family: "DM Serif Display", Georgia, serif;
+    font-weight: 400;
+    color: var(--text);
+}
+
+h1 {
+    font-size: clamp(44px, 5.8vw, 82px);
+    line-height: 1.08;
+    letter-spacing: -1.8px;
+}
+
+h2 {
+    font-size: clamp(29px, 2.8vw, 39px);
+    line-height: 1.1;
+}
+
+a {
+    color: var(--accent);
+}
+
 .accent-text {
     color: var(--accent);
 }
 
-
-/* ========================================
-   2. Typography
-======================================== */
-
-h1,
-h2,
-h3 {
-    font-family: 'Cormorant Garamond', Georgia, serif;
-    font-weight: 700;
-    letter-spacing: -0.5px;
+.text-secondary {
+    color: var(--muted) !important;
 }
 
-h1 {
-    color: var(--text);
-    font-size: 56px;
-    font-weight: 800;
-    letter-spacing: -1.5px;
-}
-
-h2 {
-    color: var(--text);
-    font-size: 36px;
-    letter-spacing: -0.7px;
-}
-
-h5 {
-    color: var(--text);
-    font-size: 16px;
-    font-weight: 600;
-}
-
-
-/* ========================================
-   3. Navbar
-======================================== */
+/* ===== 2. Navbar ===== */
 
 .navbar {
-    background-color: var(--bg) !important;
-    border-bottom: 1px solid var(--border);
-    padding: 10px 0;
+    min-height: 70px;
+    background: rgba(255,248,237,.97);
+    border-bottom: 1px solid #8b5447;
+    padding: 7px 0;
+    backdrop-filter: blur(10px);
 }
 
 .navbar-brand {
+    font-size: clamp(23px, 2.25vw, 34px);
+    letter-spacing: .2px;
+    color: var(--text) !important;
+}
+
+.navbar-nav {
+    gap: clamp(12px, 2.8vw, 45px);
+}
+
+.navbar .nav-link {
+    padding: 7px 2px !important;
+    font: 400 19px/1.4 "DM Serif Display", Georgia, serif;
     color: var(--text);
-    font-family: 'Cormorant Garamond', Georgia, serif;
-    font-size: 24px;
-    font-weight: 800;
-    letter-spacing: 1px;
-}
-
-.navbar-brand:hover {
-    color: var(--text);
-}
-
-.brand-icon {
-    color: var(--accent);
-    font-size: 22px;
-    margin-right: 8px;
-}
-
-.nav-link {
-    color: var(--muted);
-    font-family: 'Inter', sans-serif;
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    margin-left: 12px;
-}
-
-.nav-link:hover,
-.nav-link.active {
-    color: var(--accent) !important;
-}
-
-.login-link {
-    color: var(--accent) !important;
-    border: 1px solid var(--accent);
-    border-radius: 5px;
-    padding: 6px 18px !important;
-    text-align: center;
-    transition: all 0.2s ease;
-}
-
-.login-link:hover {
-    background-color: var(--accent);
-    color: var(--bg) !important;
-}
-
-
-/* ========================================
-   4. Footer
-======================================== */
-
-footer {
-    border-top: 1px solid var(--border);
-    color: var(--muted);
-    font-size: 13px;
-}
-
-
-/* ========================================
-   5. Forms
-======================================== */
-
-.form-control,
-.form-select {
-    background-color: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    color: var(--text);
-}
-
-.form-control:focus,
-.form-select:focus {
-    background-color: var(--surface);
-    border-color: var(--accent);
-    color: var(--text);
-    box-shadow: none;
-}
-
-.form-control::placeholder {
-    color: var(--muted);
-}
-
-.form-label {
-    color: var(--text);
-    font-size: 14px;
-    font-weight: 500;
-}
-
-
-/* ========================================
-   6. Buttons
-======================================== */
-
-.btn {
-    border-radius: 6px;
-    font-size: 14px;
-    font-weight: 600;
-}
-
-.btn-primary {
-    background-color: var(--accent);
-    border-color: var(--accent);
-    color: var(--bg);
-}
-
-.btn-primary:hover {
-    background-color: #e5b947;
-    border-color: #e5b947;
-    color: var(--bg);
-}
-
-.btn-outline-light {
-    border-color: var(--border);
-    color: var(--text);
-}
-
-.btn-outline-light:hover,
-.btn-outline-light.active {
-    background-color: var(--accent);
-    border-color: var(--accent);
-    color: var(--bg);
-}
-
-
-/* ========================================
-   7. Search Bar
-======================================== */
-
-#search-form {
-    max-width: 750px;
-}
-
-#search-input {
-    background-color: var(--surface);
-    border: 1px solid var(--border);
-    color: var(--text);
-    padding: 14px 18px;
-    font-size: 14px;
-}
-
-#search-input:focus {
-    border-color: var(--accent);
-    box-shadow: none;
-}
-
-#search-input::placeholder {
-    color: var(--muted);
-}
-
-.search-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    width: auto;
-    min-width: 120px;
-    padding: 12px 24px;
+    text-decoration: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
     white-space: nowrap;
 }
 
+.navbar .nav-link:hover, .navbar .nav-link.active {
+    color: var(--accent) !important;
+    border-bottom-color: var(--accent);
+}
 
-/* ========================================
-   8. Movie Cards
-======================================== */
+.navbar .user-greeting {
+    font-family: "DM Sans", Arial, sans-serif;
+    font-size: 12px;
+}
+
+.navbar .logout-link {
+    cursor: pointer;
+}
+
+.navbar-toggler {
+    border-color: var(--border);
+}
+
+.navbar-toggler:focus-visible, .nav-link:focus-visible, .btn:focus-visible {
+    outline: 3px solid #ab6950;
+    outline-offset: 3px;
+}
+
+/* ===== 3. Discover Hero & Search ===== */
+
+.discover-hero {
+    position: relative;
+    isolation: isolate;
+    text-align: center;
+    overflow: hidden;
+}
+
+.discover-hero {
+    padding: 49px 0 38px;
+}
+
+.hero-inner {
+    position: relative;
+    z-index: 2;
+}
+
+.discover-hero h1 {
+    margin-bottom: 12px;
+}
+
+.discover-hero p {
+    margin: 0 auto 34px;
+    font: 400 clamp(16px,1.6vw,24px)/1.45 "DM Serif Display", Georgia, serif;
+    max-width: 920px;
+}
+
+.search-form {
+    width: min(790px,100%);
+    height: 66px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 auto;
+    padding: 5px 6px 5px 20px;
+    background: #fffaf2;
+    border: 1.5px solid #bf917b;
+    border-radius: 13px;
+    box-shadow: 0 5px 10px #936d4b12;
+}
+
+.search-icon {
+    color: #885b49;
+    font-size: 24px;
+}
+
+#search-input {
+    min-width: 0;
+    flex: 1;
+    height: 100%;
+    border: 0 !important;
+    border-radius: 8px;
+    box-shadow: none !important;
+    background: transparent !important;
+    color: var(--text);
+    font-size: 17px;
+}
+
+#search-input::placeholder {
+    color: #987967;
+    opacity: 1;
+}
+
+.search-btn {
+    min-width: 132px;
+    height: 50px;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+}
+
+/* ===== 4. Section Headings ===== */
+
+.movie-section, .collection-section {
+    padding-top: 4px;
+}
+
+.collection-section {
+    margin-top: 48px;
+}
+
+.section-heading {
+    display: flex;
+    gap: 17px;
+    align-items: center;
+    margin-bottom: 30px;
+}
+
+.section-heading h2 {
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.section-rule {
+    height: 1px;
+    background: var(--accent);
+    flex: 1;
+}
+
+.empty-copy {
+    color: var(--muted);
+    padding: 15px 3px;
+}
+
+/* ===== 5. Movie Cards (Home / Discover) ===== */
 
 .movie-card {
+    display: flex;
+    flex-direction: column;
     height: 100%;
+    min-width: 0;
+    padding: 11px 12px 12px;
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 3px 0 #ad745b14,0 9px 22px #9c72521a;
+}
+
+.ticket-top, .ticket-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    text-transform: uppercase;
+    color: #99533f;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.ticket-top {
+    padding: 4px 0 11px;
+    border-bottom: 1px solid #e3bfa4;
+    margin-bottom: 11px;
+}
+
+.ticket-top span:last-child {
+    text-align: right;
 }
 
 .movie-poster {
-    width: 100%;
-    aspect-ratio: 2 / 3;
+    display: block;
+    width: 83%;
+    margin: 0 auto;
+    aspect-ratio: 2/3;
     object-fit: cover;
-    border: 1px solid var(--border);
-    border-radius: 6px;
+    background: #ecdac4;
+    border-radius: 13px;
 }
 
-.movie-card h5 {
-    margin-bottom: 6px;
-    font-family: 'Inter', sans-serif;
-    font-size: 15px;
-    font-weight: 600;
-}
-
-.movie-card .text-secondary {
-    color: var(--muted) !important;
-    font-size: 13px;
-}
-
-/* Watchlist Cards */
-.watchlist-card {
-    display: flex;
-    height: 100%;
-    min-height: 250px;
-    overflow: hidden;
-    background-color: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-}
-
-.watchlist-poster {
-    width: 32%;
-    flex-shrink: 0;
-    object-fit: cover;
-}
-
-.watchlist-card-body {
+.movie-card-details {
     display: flex;
     flex: 1;
     flex-direction: column;
-    min-width: 0;
-    padding: 24px;
+    padding: 11px 4px 0;
 }
 
-.watchlist-card-body h5 {
-    font-size: 20px;
-    font-weight: 600;
+.movie-card .movie-title {
+    font: 400 clamp(17px,1.75vw,25px)/1.15 "DM Serif Display",Georgia,serif;
+    min-height: 2.3em;
+    margin: 0 0 8px;
+    overflow-wrap: anywhere;
+}
+
+.movie-meta {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 0 0 14px;
+}
+
+.movie-card .add-watchlist-btn {
+    margin-top: auto;
+    min-height: 38px;
+    font-size: 11px;
+    letter-spacing: .35px;
+    text-transform: uppercase;
+}
+
+.ticket-foot {
+    padding: 10px 0 1px;
+    margin-top: 13px;
+    border-top: 1px dashed #dfb79a;
+    color: #8d6650;
+    font-size: 9px;
+    font-weight: 500;
+}
+
+/* ===== 6. Watchlist Cards (Personal Page) ===== */
+
+.watchlist-filters {
+    margin-bottom: 29px;
+}
+
+.watchlist-filters .btn {
+    min-width: 90px;
+    padding: 8px 18px;
+    font-family: "DM Serif Display",Georgia,serif;
+    font-size: 17px;
+}
+
+.watchlist-card {
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    position: relative;
+    border: none;
+    background: #F8EBD9;
+    border-radius: 0;
+    -webkit-mask:
+        radial-gradient(circle at top left, transparent 11px, #000 12px) top left / 50% 50% no-repeat,
+        radial-gradient(circle at top right, transparent 11px, #000 12px) top right / 50% 50% no-repeat,
+        radial-gradient(circle at bottom left, transparent 11px, #000 12px) bottom left / 50% 50% no-repeat,
+        radial-gradient(circle at bottom right, transparent 11px, #000 12px) bottom right / 50% 50% no-repeat;
+    mask:
+        radial-gradient(circle at top left, transparent 11px, #000 12px) top left / 50% 50% no-repeat,
+        radial-gradient(circle at top right, transparent 11px, #000 12px) top right / 50% 50% no-repeat,
+        radial-gradient(circle at bottom left, transparent 11px, #000 12px) bottom left / 50% 50% no-repeat,
+        radial-gradient(circle at bottom right, transparent 11px, #000 12px) bottom right / 50% 50% no-repeat;
+}
+
+/* Inset ticket border */
+
+.watchlist-card::before, .watchlist-card::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+}
+
+/* Outer edge of the inset border */
+
+.watchlist-card::before {
+    inset: 6px;
+    background: #B88965;
+    -webkit-mask:
+        radial-gradient(circle at top left, transparent 9px, #000 10px) top left / 50% 50% no-repeat,
+        radial-gradient(circle at top right, transparent 9px, #000 10px) top right / 50% 50% no-repeat,
+        radial-gradient(circle at bottom left, transparent 9px, #000 10px) bottom left / 50% 50% no-repeat,
+        radial-gradient(circle at bottom right, transparent 9px, #000 10px) bottom right / 50% 50% no-repeat;
+    mask:
+        radial-gradient(circle at top left, transparent 9px, #000 10px) top left / 50% 50% no-repeat,
+        radial-gradient(circle at top right, transparent 9px, #000 10px) top right / 50% 50% no-repeat,
+        radial-gradient(circle at bottom left, transparent 9px, #000 10px) bottom left / 50% 50% no-repeat,
+        radial-gradient(circle at bottom right, transparent 9px, #000 10px) bottom right / 50% 50% no-repeat;
+}
+
+/* Inner edge - creates a thin curved outline */
+
+.watchlist-card::after {
+    inset: 7px;
+    background: #F8EBD9;
+    -webkit-mask:
+        radial-gradient(circle at top left, transparent 8px, #000 9px) top left / 50% 50% no-repeat,
+        radial-gradient(circle at top right, transparent 8px, #000 9px) top right / 50% 50% no-repeat,
+        radial-gradient(circle at bottom left, transparent 8px, #000 9px) bottom left / 50% 50% no-repeat,
+        radial-gradient(circle at bottom right, transparent 8px, #000 9px) bottom right / 50% 50% no-repeat;
+    mask:
+        radial-gradient(circle at top left, transparent 8px, #000 9px) top left / 50% 50% no-repeat,
+        radial-gradient(circle at top right, transparent 8px, #000 9px) top right / 50% 50% no-repeat,
+        radial-gradient(circle at bottom left, transparent 8px, #000 9px) bottom left / 50% 50% no-repeat,
+        radial-gradient(circle at bottom right, transparent 8px, #000 9px) bottom right / 50% 50% no-repeat;
+}
+
+/* Keep card content above decorative layers */
+
+.watchlist-card .ticket-stub {
+    position: relative;
+    z-index: 1;
+    padding: 24px 28px;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+.ticket-stub {
+    padding: 12px 18px;
+    min-width: 0;
+}
+
+.ticket-stub-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    color: #a45c45;
+    text-transform: uppercase;
+    font-size: 10px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.watchlist-poster {
+    width: 23%;
+    max-width: 112px;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    flex-shrink: 0;
+    align-self: flex-start;
+    border-radius: 9px;
+    background: #e8d9c1;
+}
+
+.watchlist-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.watchlist-heading .movie-title {
+    font-size: clamp(20px,2vw,28px);
+    margin: 0 0 5px;
+    line-height: 1.14;
+    overflow-wrap: anywhere;
 }
 
 .movie-year {
     color: var(--muted);
-    font-size: 13px;
+    font-size: 14px;
+}
+
+.watchlist-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0;
 }
 
 .movie-tag {
     display: inline-flex;
     align-items: center;
-    padding: 4px 9px;
-    border: 1px solid var(--border);
-    border-radius: 5px;
+    border: 1px solid #b77c63;
+    border-radius: 8px;
+    padding: 3px 10px;
     font-size: 12px;
-    font-weight: 600;
-    white-space: nowrap;
+    color: #8e4837;
+    line-height: 1.4;
 }
 
 .status-watched {
-    color: #9cdbc0;
-    background-color: #173128;
-    border-color: #386852;
+    background: #c36249;
+    color: #fffaf1;
+    border-color: #c36249;
 }
 
 .status-planned {
-    color: var(--accent);
-    background-color: #302819;
-    border-color: #806534;
+    background: #f1d49b;
+    color: #6c4525;
+    border-color: #d5a663;
 }
 
 .rating-tag {
-    color: var(--accent);
-    background-color: var(--surface);
-    border-color: #806534;
+    background: #fff6e9;
 }
 
-.movie-notes {
+.watchlist-card .movie-notes {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     line-clamp: 2;
     overflow: hidden;
-    color: var(--muted);
+    max-height: 3.1em;
+    width: calc(100% - 50px);
+    color: #60483a;
     font-size: 13px;
-    line-height: 1.5;
-    margin-bottom: 16px;
+    line-height: 1.55;
+    margin: 6px 0;
+}
+
+.watchlist-ticket-foot {
+    margin-top: auto;
+    border-top: 1px dashed #cfaa8f;
+    padding: 7px 0 0;
+}
+
+.watchlist-card-main {
+    display: flex;
+    gap: 14px;
+    align-items: stretch;
+    flex: 1;
+    min-width: 0;
+}
+
+.watchlist-card-body {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+}
+
+.watchlist-card-bottom {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+}
+
+.watchlist-card-bottom .card-actions {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.watchlist-card-bottom .watchlist-ticket-foot {
+    flex: 1;
+    min-width: 0;
+}
+
+.card-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    justify-content: center;
 }
 
 .watchlist-icon-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
     padding: 0;
-    font-size: 15px;
+    border-radius: 8px;
 }
 
 .watchlist-icon-btn.delete-icon-btn:hover {
-    background-color: #dc3545;
-    border-color: #dc3545;
+    background: #ad4b3e;
+    border-color: #ad4b3e;
     color: #fff;
 }
 
+/* ===== 7. Buttons & Form Controls ===== */
 
-/* ========================================
-   9. Pagination
-======================================== */
-
-.pagination {
-    gap: 8px;
+.btn {
+    border-radius: 10px;
+    font-weight: 600;
 }
 
-.page-link {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 40px;
-    height: 40px;
-    padding: 8px 15px;
-    background-color: transparent;
+.btn-primary {
+    color: #fff;
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+.btn-primary:hover, .btn-primary:focus-visible {
+    color: #fff;
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+}
+
+.btn-outline-light, .btn-secondary {
+    color: var(--text);
+    background: transparent;
+    border: 1px solid #be8569;
+}
+
+.btn-outline-light:hover, .btn-outline-light.active, .btn-secondary:hover {
+    color: #fff;
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+.form-control, .form-select {
+    color: var(--text);
+    background: var(--paper-light);
     border: 1px solid var(--border);
-    border-radius: 6px !important;
-    color: var(--muted);
-    font-size: 14px;
+    border-radius: 9px;
+    padding: 11px 13px;
 }
 
-.page-link:hover {
-    background-color: var(--surface);
+.form-control:focus, .form-select:focus {
+    color: var(--text);
+    background: var(--paper-light);
     border-color: var(--accent);
-    color: var(--accent);
+    box-shadow: 0 0 0 .15rem #bd584230;
 }
 
-.page-item.active .page-link {
-    background-color: var(--accent);
-    border-color: var(--accent);
-    color: var(--bg);
+.form-control::placeholder {
+    color: #957565;
 }
 
-.page-item.disabled .page-link {
-    background-color: transparent;
-    border-color: var(--border);
-    color: #555d6b;
+.form-label {
+    font-weight: 600;
+    color: var(--text);
 }
 
+/* ===== 8. Modals (Edit / Remove) ===== */
 
-/* ========================================
-   10. Personal Watchlist
-======================================== */
+.modal-content {
+    background-color: #f8f3e8;
+    border: 1px solid #c8a883;
+    border-radius: 24px;
+    overflow: hidden;
+}
 
-#watchlist-empty:not([hidden]) {
-    min-height: 55vh;
+.modal-header, .modal-footer {
+    position: relative;
+    border: none;
+    padding: 20px 32px 12px;
+}
+
+.modal-body {
+    padding: 20px 32px;
+}
+
+.modal-header::after {
+    content: "";
+    position: absolute;
+    left: 2rem;
+    right: 2rem;
+    bottom: 0;
+    height: 1px;
+    background-color: #d8bea0;
+}
+
+.modal-footer::before {
+    content: "";
+    position: absolute;
+    left: 2rem;
+    right: 2rem;
+    top: 0;
+    height: 1px;
+    background-color: #d8bea0;
+}
+
+.modal-title {
+    font-size: 27px;
+}
+
+/* ===== 9. Authentication & Empty States ===== */
+
+.auth-container {
+    width: min(100%,430px);
+    margin: 60px auto 90px;
+    padding: 34px;
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 17px;
+    box-shadow: 0 12px 28px #8e6e4b1b;
+}
+
+.auth-link {
+    font-weight: 700;
+}
+
+.empty-state {
+    text-align: center;
+    min-height: 44vh;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
 }
 
+.empty-state i {
+    color: var(--accent);
+    font-size: 40px;
+}
 
-/* ========================================
-   11. Modals
-======================================== */
+.empty-state p {
+    color: var(--muted);
+}
 
-.modal-content {
-    background-color: var(--surface);
-    border: 1px solid var(--border);
+/* ===== 10. Footer ===== */
+
+.site-footer {
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    padding: 16px 15px;
+    font-size: 12px;
+}
+
+/* ===== 11. Floating Notification ===== */
+
+#notice {
+    position: fixed;
+    top: 85px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 360px;
+    padding: 14px 20px;
+    margin: 0;
+    z-index: 1100;
+    background-color: #E8E9D9;
+    color: #484C36;
+    border: 1px solid #737B57;
+    box-shadow: 0 6px 20px rgba(60, 30, 20, 0.10);
     border-radius: 10px;
 }
 
-.modal-header,
-.modal-footer {
-    border-color: var(--border);
+#notice.alert-danger {
+    background-color: #FCE8E4;
+    color: #8B3029;
+    border-color: #B84335;
 }
 
-.modal-title {
-    color: var(--text);
-    font-family: 'Cormorant Garamond', Georgia, serif;
-    font-size: 30px;
-    font-weight: 700;
+#notice[hidden] {
+    display: none !important;
 }
 
-.modal .form-control,
-.modal .form-select {
-    background-color: var(--bg);
-    border: 1px solid var(--border);
-    color: var(--text);
+/* ===== 12. Responsive Design ===== */
+
+@media (max-width:1199.98px) {
+    .site-width {
+        padding-left: 28px;
+        padding-right: 28px;
+    }
+
+    .movie-card .movie-title {
+        font-size: 20px;
+    }
+
 }
 
-.modal .form-control:focus,
-.modal .form-select:focus {
-    border-color: var(--accent);
-    box-shadow: none;
+@media (max-width:991.98px) {
+    .navbar-collapse {
+        padding: 10px 0 16px;
+    }
+
+    .navbar-nav {
+        gap: 5px;
+        align-items: flex-start !important;
+    }
+
+    .navbar .nav-link {
+        font-size: 18px;
+    }
+
 }
 
+@media (max-width:575.98px) {
+    body {
+        padding-top: 67px;
+    }
 
-/* ========================================
-   12. Authentication Pages
-======================================== */
+    .site-width {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
 
-.auth-container {
-    max-width: 420px;
-    margin: 30px auto;
-}
+    .navbar-brand {
+        font-size: 25px;
+    }
 
-.auth-link {
-    color: var(--accent);
-    text-decoration: none;
-    font-weight: 600;
-}
+    .discover-hero {
+        padding: 40px 0 30px;
+    }
 
-.auth-link:hover {
-    text-decoration: underline;
-}
-/* Integration: responsive watchlist cards and focus styles */
-.watchlist-poster { align-self: stretch; background: var(--bg); }
-.watchlist-card-body .movie-notes[hidden], .movie-personal-rating[hidden] { display: none !important; }
-.navbar-toggler { border-color: var(--border); }
-#notice:not(.d-none) { margin-bottom: 0; }
-.movie-title { overflow-wrap: anywhere; }
-.movie-card .movie-poster:not([src]), .watchlist-poster:not([src]) { background: var(--surface); }
-@media (max-width: 575.98px) {
-    h1 { font-size: 42px; }
-    h2 { font-size: 30px; }
-    .watchlist-card { min-height: 200px; }
-    .watchlist-poster { width: 35%; }
-    .watchlist-card-body { padding: 14px; }
-    .watchlist-card-body h5 { font-size: 16px; }
-    .watchlist-card-body .movie-tag { font-size: 11px; }
-    .search-btn { min-width: auto; padding: 10px 14px; }
+    .discover-hero p {
+        font-size: 17px;
+        margin-bottom: 23px;
+    }
+
+    .search-form {
+        height: 58px;
+        padding-left: 12px;
+        gap: 3px;
+    }
+
+    #search-input {
+        font-size: 14px;
+    }
+
+    .search-btn {
+        height: 44px;
+        min-width: 88px;
+        font-size: 12px;
+    }
+
+    .section-heading {
+        margin-bottom: 20px;
+    }
+
+    .movie-card {
+        padding: 8px;
+        border-radius: 12px;
+    }
+
+    .ticket-top, .ticket-foot {
+        font-size: 8px;
+    }
+
+    .movie-poster {
+        width: 100%;
+    }
+
+    .movie-card .movie-title {
+        font-size: 18px;
+    }
+
+    .movie-card-details {
+        padding-left: 2px;
+        padding-right: 2px;
+    }
+
+    .movie-meta {
+        font-size: 11px;
+    }
+
+    .movie-card .add-watchlist-btn {
+        font-size: 10px;
+        padding: 7px 4px;
+    }
+
+    .ticket-stub {
+        padding: 12px;
+    }
+
+    .watchlist-card-main {
+        gap: 10px;
+    }
+
+    .watchlist-poster {
+        width: 30%;
+        max-width: 105px;
+    }
+
+    .watchlist-heading .movie-title {
+        font-size: 20px;
+    }
+
+    .card-actions {
+        gap: 4px;
+    }
+
+    .watchlist-icon-btn {
+        width: 28px;
+        height: 28px;
+    }
+
+    .auth-container {
+        padding: 23px;
+        margin-top: 30px;
+    }
+
 }
