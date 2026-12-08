@@ -3,6 +3,7 @@ import re
 from flask import Blueprint, jsonify, request
 from flask_login import current_user, login_required, login_user, logout_user
 from flask_wtf.csrf import generate_csrf
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -16,6 +17,7 @@ EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 @auth_bp.get("/api/auth/csrf")
 def csrf_token():
     return jsonify({"csrf_token": generate_csrf()}), 200
+
 
 
 @auth_bp.post("/api/auth/register")
@@ -36,15 +38,34 @@ def register():
 
     email = email.strip().lower()
     password_hash = generate_password_hash(password, method="pbkdf2:sha256:1000000")
-    user = User(username=username.strip(), email=email, password_hash=password_hash)
+
     try:
-        db.session.add(user)
+        result = db.session.execute(
+            text("""
+                SELECT id, username, email, password_hash, created_at
+                FROM public.register_user(
+                    CAST(:username AS varchar),
+                    CAST(:email AS varchar),
+                    CAST(:password_hash AS text)
+                )
+            """),
+            {
+                "username": username.strip(),
+                "email": email,
+                "password_hash": password_hash,
+            }
+        ).mappings().one()
+
+        user = User(**dict(result))
         db.session.commit()
+
     except IntegrityError:
         db.session.rollback()
         return jsonify({"error": "Email already registered"}), 409
+
     login_user(user)
     return jsonify({"user": user.to_dict()}), 201
+
 
 
 @auth_bp.post("/api/auth/login")
@@ -53,7 +74,20 @@ def login():
     if not isinstance(data, dict) or not isinstance(data.get("email"), str) or not isinstance(data.get("password"), str):
         return jsonify({"error": "Email and password are required"}), 400
     email = data["email"].strip().lower()
-    user = db.session.scalar(db.select(User).filter_by(email=email))
+
+    #user = db.session.scalar(db.select(User).filter_by(email=email))
+    #Now uses a restricted database function to find a user's account by email during login,
+    #instead of giving the application unrestricted access to the users table.
+    result = db.session.execute(
+        text("""
+            SELECT id, username, email, password_hash, created_at
+            FROM public.lookup_user_for_login(:email)
+        """),
+        {"email": email}
+    ).mappings().first()
+
+    user = User(**dict(result)) if result else None
+
     if not user or not check_password_hash(user.password_hash, data["password"]):
         return jsonify({"error": "Invalid email or password"}), 401
     login_user(user)

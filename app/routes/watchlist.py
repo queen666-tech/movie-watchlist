@@ -56,6 +56,7 @@ def get_watchlist_item(item_id):
     return jsonify(row.to_dict())
 
 
+
 @watchlist_bp.post("/api/watchlist")
 @login_required
 def add_to_watchlist():
@@ -73,13 +74,23 @@ def add_to_watchlist():
     )
     try:
         db.session.add(row)
+        db.session.flush()
+
+        # Collect the response before committing.
+        response_data = row.to_dict()
+        item_id = row.id
+
         db.session.commit()
+
     except IntegrityError:
         db.session.rollback()
         return jsonify({"error": "Movie already in watchlist"}), 409
 
-    response = jsonify(row.to_dict())
-    response.headers["Location"] = url_for("watchlist.get_watchlist_item", item_id=row.id)
+    response = jsonify(response_data)
+    response.headers["Location"] = url_for(
+        "watchlist.get_watchlist_item",
+        item_id=item_id
+    )
     return response, 201
 
 
@@ -108,8 +119,9 @@ def update_watchlist_item(item_id):
         if "notes" in data:
             row.notes = data["notes"]
 
+    response = row.to_dict()
     db.session.commit()
-    return jsonify(row.to_dict())
+    return jsonify(response)
 
 
 @watchlist_bp.delete("/api/watchlist/<int:item_id>")
