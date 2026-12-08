@@ -1,0 +1,73 @@
+import re
+
+from flask import Blueprint, jsonify, request
+from flask_login import current_user, login_required, login_user, logout_user
+from flask_wtf.csrf import generate_csrf
+from sqlalchemy.exc import IntegrityError
+from werkzeug.security import check_password_hash, generate_password_hash
+
+from app.extensions import db
+from app.models import User
+
+auth_bp = Blueprint("auth", __name__)
+EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+
+
+@auth_bp.get("/api/auth/csrf")
+def csrf_token():
+    return jsonify({"csrf_token": generate_csrf()}), 200
+
+
+@auth_bp.post("/api/auth/register")
+def register():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "A JSON object is required"}), 400
+
+    username = data.get("username")
+    email = data.get("email")
+    password = data.get("password")
+    if not isinstance(username, str) or not 2 <= len(username.strip()) <= 80:
+        return jsonify({"error": "Username must be 2–80 characters"}), 400
+    if not isinstance(email, str) or len(email) > 255 or not EMAIL_RE.fullmatch(email.strip()):
+        return jsonify({"error": "Enter a valid email address"}), 400
+    if not isinstance(password, str) or not 8 <= len(password) <= 128:
+        return jsonify({"error": "Password must be 8–128 characters"}), 400
+
+    email = email.strip().lower()
+    password_hash = generate_password_hash(password, method="pbkdf2:sha256:1000000")
+    user = User(username=username.strip(), email=email, password_hash=password_hash)
+    try:
+        db.session.add(user)
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({"error": "Email already registered"}), 409
+    login_user(user)
+    return jsonify({"user": user.to_dict()}), 201
+
+
+@auth_bp.post("/api/auth/login")
+def login():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get("email"), str) or not isinstance(data.get("password"), str):
+        return jsonify({"error": "Email and password are required"}), 400
+    email = data["email"].strip().lower()
+    user = db.session.scalar(db.select(User).filter_by(email=email))
+    if not user or not check_password_hash(user.password_hash, data["password"]):
+        return jsonify({"error": "Invalid email or password"}), 401
+    login_user(user)
+    return jsonify({"user": user.to_dict()}), 200
+
+
+@auth_bp.post("/api/auth/logout")
+@login_required
+def logout():
+    logout_user()
+    return jsonify({"message": "Signed out"}), 200
+
+
+@auth_bp.get("/api/auth/me")
+@login_required
+def me():
+    return jsonify({"user": current_user.to_dict()}), 200
