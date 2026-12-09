@@ -280,8 +280,41 @@ async function authSubmit(event, kind) {
 function loadAccount() {
     if (!$('account-username')) return;
     if (!signedIn || !currentUser) { window.location.replace('/login'); return; }
-    $('account-username').textContent = currentUser.username || '—';
+    $('account-username').value = currentUser.username || '';
     $('account-email').textContent = currentUser.email || '—';
+}
+function setUsernameEditing(editing) {
+    const input = $('account-username');
+    input.readOnly = !editing;
+    $('edit-username-btn').hidden = editing;
+    $('save-username-btn').hidden = !editing;
+    $('cancel-username-btn').hidden = !editing;
+    if (editing) { input.focus(); input.select(); }
+}
+function cancelUsernameEdit() {
+    $('account-username').value = currentUser.username || '';
+    setUsernameEditing(false);
+}
+function validatePasswordChange(event) {
+    event.preventDefault();
+    const currentPassword = $('current-password').value;
+    const newPassword = $('new-password').value;
+    const confirmPassword = $('confirm-new-password').value;
+    const error = $('password-error');
+    error.hidden = true;
+    error.textContent = '';
+    if (newPassword !== confirmPassword) {
+        error.textContent = 'New passwords do not match.';
+        error.hidden = false;
+        return;
+    }
+    if (currentPassword === newPassword) {
+        error.textContent = 'New password must be different from your current password.';
+        error.hidden = false;
+        return;
+    }
+    // TODO: Connect password update API.
+    return;
 }
 async function logout() {
     try {
@@ -300,6 +333,19 @@ async function start() {
     if ($('login-form')) $('login-form').addEventListener('submit', event => authSubmit(event, 'login'));
     if ($('register-form')) $('register-form').addEventListener('submit', event => authSubmit(event, 'register'));
     if ($('logout')) $('logout').addEventListener('click', logout);
+    if ($('edit-username-btn')) {
+        $('edit-username-btn').addEventListener('click', () => { setUsernameEditing(true); });
+        $('cancel-username-btn').addEventListener('click', cancelUsernameEdit);
+        // TODO: Connect Save Username to the backend API.
+    }
+    if ($('change-password-form')) {
+        $('change-password-form').addEventListener('submit', validatePasswordChange);
+        $('changePasswordModal').addEventListener('hidden.bs.modal', () => {
+            $('change-password-form').reset();
+            $('password-error').hidden = true;
+            $('password-error').textContent = '';
+        });
+    }
     if ($('watchlist-nav')) {
         $('watchlist-nav').addEventListener('click', event => {
             if (!signedIn) { event.preventDefault(); window.location.assign('/login'); }

@@ -828,7 +828,6 @@ a {
     font-size: 27px;
 }
 
-
 /* ===== 9. Authentication & Empty States ===== */
 
 body.auth-page main {
@@ -1004,6 +1003,42 @@ body.account-page main {
 
 .account-edit-btn:hover {
     color: #5A8666;
+}
+
+.account-username-field {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.account-username-input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    padding: 0;
+}
+
+.account-username-input:not([readonly]) {
+    border-bottom: 1px solid #80A98A;
+}
+
+.account-username-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#save-username-btn {
+    color: #5A8666;
+}
+
+#cancel-username-btn {
+    color: var(--muted);
 }
 
 #change-password-btn {
