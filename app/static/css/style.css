@@ -133,6 +133,26 @@ a {
     outline-offset: 3px;
 }
 
+.account-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.account-link i {
+    font-size: 20px;
+    color: var(--accent);
+}
+
+.account-link span {
+    font-family: 'DM Serif Display', Georgia, serif;
+}
+
+.navbar [hidden] {
+    display: none !important;
+}
+
+
 /* ===== 3. Discover Hero & Search ===== */
 
 .discover-hero {
@@ -319,8 +339,16 @@ a {
     font-size: 9px;
     font-weight: 500;
 }
+.movie-card .added-watchlist-btn,
+.movie-card .added-watchlist-btn:disabled {
+    background-color: #E8E9D9;
+    border-color: #C6C9AD;
+    color: #484C36;
+    opacity: 1;
+    cursor: default;
+}
 
-/* ===== 6. Watchlist Cards (Personal Page) ===== */
+/* ===== 6. Watchlist Cards (Watchlist Page) ===== */
 
 .watchlist-filters {
     margin-bottom: 29px;

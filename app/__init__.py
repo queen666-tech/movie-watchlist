@@ -80,9 +80,9 @@ def create_app(config=None):
     def index():
         return render_template("index.html")
 
-    @app.get("/personal")
-    def personal():
-        return render_template("personal.html")
+    @app.get("/watchlist")
+    def watchlist():
+        return render_template("watchlist.html")
 
     @app.get("/login")
     def login_page():
