@@ -9,6 +9,12 @@ let watchlistRows = [];
 let selectedRecordId = null;
 let notificationTimer = null;
 const movieCache = new Map();
+const addedMovieIds = new Set();
+let currentPage = 1;
+let totalPages = 1;
+let currentMode = 'popular';
+let currentQuery = '';
+let movieRequestId = 0;
 
 function notify(message, error = false) {
     const target = $('notice');
@@ -41,17 +47,13 @@ async function refreshIdentity() {
         const info = await api('/api/auth/me');
         currentUser = info.user;
         signedIn = true;
-    } catch (err) {
-        // A 401 means there is no signed-in user; other failures should be reported by callers.
-        currentUser = null;
-        signedIn = false;
-    }
-    if ($('whoami')) {
-        $('whoami').hidden = !signedIn;
-        $('whoami').textContent = signedIn ? `Hi, ${currentUser.username}` : '';
-    }
-    if ($('logout')) $('logout').hidden = !signedIn;
-    if ($('login-nav')) $('login-nav').hidden = signedIn;
+    } catch (err) { currentUser = null; signedIn = false; }
+    const isAuthPage = ['/login', '/register'].includes(window.location.pathname);
+    if ($('watchlist-nav')) { $('watchlist-nav').hidden = isAuthPage; }
+    if ($('account-nav')) { $('account-nav').hidden = isAuthPage || !signedIn; }
+    if ($('login-nav')) { $('login-nav').hidden = isAuthPage || signedIn; }
+    if ($('account-name')) {
+        $('account-name').textContent = signedIn ? currentUser.username : ''; }
     return signedIn;
 }
 function movieYear(movie) {return (movie?.release_date || '').slice(0, 4) || '—';}
@@ -64,15 +66,71 @@ function setPoster(img, movie) {
     if (movie.poster_url) img.src = movie.poster_url;
     else { img.removeAttribute('src'); img.alt = 'Poster unavailable'; }
 }
+async function loadAddedMovieIds() {
+    addedMovieIds.clear();
+    if (!signedIn) return;
+    const data = await api('/api/watchlist');
+    for (const item of data.items || []) { addedMovieIds.add(Number(item.tmdb_id)); }
+}
+function updateAddButton(button, movieId) {
+    const isAdded = addedMovieIds.has(Number(movieId));
+    button.disabled = isAdded;
+    button.classList.toggle('added-watchlist-btn', isAdded);
+    button.innerHTML = isAdded
+        ? '<i class="bi bi-check-lg"></i> Added to Watchlist'
+        : '<i class="bi bi-plus-lg"></i> Add to Watchlist';
+}
 function renderMovieCard(movie) {
     const node = $('movie-card-template').content.firstElementChild.cloneNode(true);
     const card = node.querySelector('.movie-card');
+    const button = node.querySelector('.add-watchlist-btn');
     card.dataset.movieId = movie.tmdb_id;
     setPoster(node.querySelector('.movie-poster'), movie);
     node.querySelector('.movie-title').textContent = movie.title || 'Untitled';
     node.querySelector('.movie-meta').textContent = `${movieYear(movie)} · ★ ${movieRating(movie)}`;
-    node.querySelector('.add-watchlist-btn').dataset.movieId = movie.tmdb_id;
+    button.dataset.movieId = movie.tmdb_id;
+    updateAddButton(button, movie.tmdb_id);
     return node;
+}
+function updatePagination() {
+    const pagination = $('movie-pagination');
+    if (!pagination) return;
+    pagination.hidden = totalPages <= 1;
+    $('prev-page').disabled = currentPage <= 1;
+    $('next-page').disabled = currentPage >= totalPages;
+    const container = $('page-numbers');
+    container.replaceChildren();
+    const visibleCount = Math.min(3, totalPages);
+    const firstPage = Math.max( 1, Math.min(currentPage - 1, totalPages - visibleCount + 1) );
+    for (let page = firstPage; page < firstPage + visibleCount; page++) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'page-number-btn';
+        button.textContent = page;
+        if (page === currentPage) { button.classList.add('active'); button.setAttribute('aria-current', 'page'); }
+        button.addEventListener('click', () => { if (page !== currentPage) { loadMoviePage(page); } });
+        container.appendChild(button);
+    }
+}
+async function loadMoviePage(page = 1) {
+    const requestId = ++movieRequestId;
+    const path = currentMode === 'popular' ? `/api/movies/popular?page=${page}` : `/api/movies/search?q=${encodeURIComponent(currentQuery)}&page=${page}`;
+    try {
+        const data = await api(path);
+        if (requestId !== movieRequestId) return;
+        const movies = Array.isArray(data.results) ? data.results : [];
+        currentPage = Number(data.page) || page;
+        totalPages = Math.max(1, Math.min(500, Number(data.total_pages) || 1));
+        movies.forEach(movie => { movieCache.set(movie.tmdb_id, movie); });
+        renderSearchResults(movies);
+        $('movie-list-title').textContent = currentMode === 'popular' ? 'Popular Movies' : 'Search Results';
+        updatePagination();
+        if (!movies.length) {
+            $('search-hint').textContent = currentMode === 'popular' ? 'No popular movies available.' : 'No matching movies.';
+        }
+    } catch (err) {
+        if (requestId === movieRequestId) { notify(err.message, true); }
+    }
 }
 function renderSearchResults(movies) {
     const list = $('movie-list');
@@ -81,23 +139,27 @@ function renderSearchResults(movies) {
     $('search-hint').hidden = movies.length > 0;
     if (!movies.length) $('search-hint').textContent = 'No matching movies.';
 }
+async function loadPopularMovies() {
+    if (!$('movie-list')) return;
+    currentMode = 'popular';
+    currentQuery = '';
+    await loadMoviePage(1);
+}
 async function searchMovies(event) {
     event.preventDefault();
     const query = $('search-input').value.trim();
     if (!query) return;
-    notify('Searching movies…');
-    try {
-        const data = await api(`/api/movies/search?q=${encodeURIComponent(query)}`);
-        const movies = Array.isArray(data.results) ? data.results : [];
-        movies.forEach(movie => movieCache.set(movie.tmdb_id, movie));
-        renderSearchResults(movies);
-        notify(`Found ${data.total_results ?? movies.length} result(s).`);
-    } catch (err) { notify(err.message, true); }
+    currentMode = 'search';
+    currentQuery = query;
+    await loadMoviePage(1);
 }
 async function addToWatchlist(id) {
-    if (!signedIn) { notify('Please log in before adding movies.', true); return; }
+    if (!signedIn) { notify('Please log in before adding movies.', true); return;}
+    if (addedMovieIds.has(Number(id))) return;
     try {
-        await api('/api/watchlist', {method: 'POST', body: JSON.stringify({tmdb_id: Number(id), status: 'planned'})});
+        await api('/api/watchlist', { method: 'POST', body: JSON.stringify({ tmdb_id: Number(id), status: 'planned' }) } );
+        addedMovieIds.add(Number(id));
+        document.querySelectorAll('.add-watchlist-btn').forEach(button => { if (Number(button.dataset.movieId) === Number(id)) { updateAddButton(button, id); } });
         notify('Added to watchlist!');
     } catch (err) { notify(err.message, true); }
 }
@@ -113,7 +175,7 @@ function renderWatchlistCard(row) {
     const status = node.querySelector('.movie-status');
     status.textContent = row.status === 'watched' ? 'Watched' : 'Want to Watch';
     status.classList.add(row.status === 'watched' ? 'status-watched' : 'status-planned');
-    const rating = node.querySelector('.movie-personal-rating');
+    const rating = node.querySelector('.movie-watchlist-rating');
     rating.hidden = row.rating == null;
     if (row.rating != null) rating.textContent = `★ ${row.rating}/10`;
     const notes = node.querySelector('.movie-notes');
@@ -181,6 +243,7 @@ async function saveEdit(event) {
         method: 'PATCH',
         body: JSON.stringify({status: $('movie-status').value, rating: rating ? Number(rating) : null, notes: $('movie-notes').value})
         });
+        document.activeElement?.blur();
         bootstrap.Modal.getOrCreateInstance($('editMovieModal')).hide();
         notify('Watchlist updated.');
         await loadWatchlist();
@@ -190,6 +253,7 @@ async function deleteSelected() {
     if (selectedRecordId == null) return;
     try {
         await api(`/api/watchlist/${selectedRecordId}`, {method: 'DELETE'});
+        document.activeElement?.blur();
         bootstrap.Modal.getOrCreateInstance($('removeMovieModal')).hide();
         selectedRecordId = null;
         notify('Movie removed.');
@@ -210,8 +274,77 @@ async function authSubmit(event, kind) {
         await api(`/api/auth/${kind}`, {method: 'POST', body: JSON.stringify(body)});
         await initializeCsrf();
         await refreshIdentity();
-        window.location.assign('/personal');
+        window.location.assign('/');
     } catch (err) {notify(err.message, true);}
+}
+function loadAccount() {
+    if (!$('account-username')) return;
+    if (!signedIn || !currentUser) { window.location.replace('/login'); return; }
+    $('account-username').value = currentUser.username || '';
+    $('account-email').textContent = currentUser.email || '—';
+}
+function setUsernameEditing(editing) {
+    const input = $('account-username');
+    input.readOnly = !editing;
+    $('edit-username-btn').hidden = editing;
+    $('save-username-btn').hidden = !editing;
+    $('cancel-username-btn').hidden = !editing;
+    if (editing) { input.focus(); input.select(); }
+}
+function cancelUsernameEdit() {
+    $('account-username').value = currentUser.username || '';
+    setUsernameEditing(false);
+}
+async function saveUsername() {
+    const username = $('account-username').value.trim();
+    try {
+        const data = await api('/api/auth/username', {
+            method: 'PATCH',
+            body: JSON.stringify({username})
+        });
+        currentUser = data.user;
+        $('account-username').value = currentUser.username;
+        $('account-name').textContent = currentUser.username;
+        setUsernameEditing(false);
+        notify('Username updated successfully.');
+    } catch (err) {
+        notify(err.message, true);
+    }
+}
+async function validatePasswordChange(event) {
+    event.preventDefault();
+    const currentPassword = $('current-password').value;
+    const newPassword = $('new-password').value;
+    const confirmPassword = $('confirm-new-password').value;
+    const error = $('password-error');
+    error.hidden = true;
+    error.textContent = '';
+    if (newPassword !== confirmPassword) {
+        error.textContent = 'New passwords do not match.';
+        error.hidden = false;
+        return;
+    }
+    if (currentPassword === newPassword) {
+        error.textContent = 'New password must be different from your current password.';
+        error.hidden = false;
+        return;
+    }
+    try {
+        await api('/api/auth/password', {
+            method: 'PATCH',
+            body: JSON.stringify({
+                current_password: currentPassword,
+                new_password: newPassword
+            })
+        });
+
+        bootstrap.Modal.getOrCreateInstance($('changePasswordModal')).hide();
+        notify('Password updated successfully.');
+
+    } catch (err) {
+        error.textContent = err.message;
+        error.hidden = false;
+    }
 }
 async function logout() {
     try {
@@ -230,6 +363,24 @@ async function start() {
     if ($('login-form')) $('login-form').addEventListener('submit', event => authSubmit(event, 'login'));
     if ($('register-form')) $('register-form').addEventListener('submit', event => authSubmit(event, 'register'));
     if ($('logout')) $('logout').addEventListener('click', logout);
+    if ($('edit-username-btn')) {
+        $('edit-username-btn').addEventListener('click', () => { setUsernameEditing(true); });
+        $('cancel-username-btn').addEventListener('click', cancelUsernameEdit);
+        $('save-username-btn').addEventListener('click', saveUsername);
+    }
+    if ($('change-password-form')) {
+        $('change-password-form').addEventListener('submit', validatePasswordChange);
+        $('changePasswordModal').addEventListener('hidden.bs.modal', () => {
+            $('change-password-form').reset();
+            $('password-error').hidden = true;
+            $('password-error').textContent = '';
+        });
+    }
+    if ($('watchlist-nav')) {
+        $('watchlist-nav').addEventListener('click', event => {
+            if (!signedIn) { event.preventDefault(); window.location.assign('/login'); }
+        });
+    }
     if ($('watchlist')) {
         $('watchlist').addEventListener('click', event => {
         const edit = event.target.closest('.edit-movie-btn');
@@ -247,10 +398,25 @@ async function start() {
         $('edit-movie-form').addEventListener('submit', saveEdit);
         $('confirm-remove').addEventListener('click', deleteSelected);
     }
+    if ($('prev-page')) {
+        $('prev-page').addEventListener('click', async () => {
+            if (currentPage > 1) { await loadMoviePage(currentPage - 1); }
+        });
+    }
+    if ($('next-page')) {
+        $('next-page').addEventListener('click', async () => {
+            if (currentPage < totalPages) { await loadMoviePage(currentPage + 1); }
+        });
+    }
     try {
         await initializeCsrf();
         await refreshIdentity();
+        loadAccount();
+        if ($('movie-list')) {
+            if (signedIn) { await loadAddedMovieIds(); }
+            await loadPopularMovies();
+        }
         await loadWatchlist();
-    } catch (err) {notify(err.message, true);}
+    } catch (err) { notify(err.message, true); }
 }
 document.addEventListener('DOMContentLoaded', start);

@@ -10,6 +10,7 @@ from app.extensions import csrf, db, login_manager
 
 from flask import session as flask_session
 from sqlalchemy import text
+from flask_login import login_required
 
 def _database_url():
     """Use Supabase PostgreSQL when configured; SQLite for an offline demo."""
@@ -80,9 +81,15 @@ def create_app(config=None):
     def index():
         return render_template("index.html")
 
-    @app.get("/personal")
-    def personal():
-        return render_template("personal.html")
+    @app.get("/watchlist")
+    @login_required
+    def watchlist():
+        return render_template("watchlist.html")
+
+    @app.get("/account")
+    @login_required
+    def account():
+        return render_template("account.html")
 
     @app.get("/login")
     def login_page():

@@ -18,6 +18,27 @@
     <div class="section-heading"><h2 id="movie-list-title">Popular Movies</h2><span class="section-rule" aria-hidden="true"></span></div>
     <p id="search-hint" class="empty-copy">Search for a film to discover movies.</p>
     <div id="movie-list" class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3 g-xl-4"></div>
+
+    <!-- Pagination -->
+    <nav id="movie-pagination" class="movie-pagination" aria-label="Movie pagination" hidden>
+        <button type="button"
+                id="prev-page"
+                class="pagination-icon-btn"
+                aria-label="Previous page"
+                title="Previous page">
+            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        </button>
+
+        <div id="page-numbers" class="page-numbers" aria-label="Page numbers"></div>
+
+        <button type="button"
+                id="next-page"
+                class="pagination-icon-btn"
+                aria-label="Next page"
+                title="Next page">
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </button>
+    </nav>
 </section>
 {% include 'components/movie_card.html' %}
 {% endblock %}
