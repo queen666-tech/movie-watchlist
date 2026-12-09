@@ -10,6 +10,11 @@ let selectedRecordId = null;
 let notificationTimer = null;
 const movieCache = new Map();
 const addedMovieIds = new Set();
+let currentPage = 1;
+let totalPages = 1;
+let currentMode = 'popular';
+let currentQuery = '';
+let movieRequestId = 0;
 
 function notify(message, error = false) {
     const target = $('notice');
@@ -87,6 +92,46 @@ function renderMovieCard(movie) {
     updateAddButton(button, movie.tmdb_id);
     return node;
 }
+function updatePagination() {
+    const pagination = $('movie-pagination');
+    if (!pagination) return;
+    pagination.hidden = totalPages <= 1;
+    $('prev-page').disabled = currentPage <= 1;
+    $('next-page').disabled = currentPage >= totalPages;
+    const container = $('page-numbers');
+    container.replaceChildren();
+    const visibleCount = Math.min(3, totalPages);
+    const firstPage = Math.max( 1, Math.min(currentPage - 1, totalPages - visibleCount + 1) );
+    for (let page = firstPage; page < firstPage + visibleCount; page++) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'page-number-btn';
+        button.textContent = page;
+        if (page === currentPage) { button.classList.add('active'); button.setAttribute('aria-current', 'page'); }
+        button.addEventListener('click', () => { if (page !== currentPage) { loadMoviePage(page); } });
+        container.appendChild(button);
+    }
+}
+async function loadMoviePage(page = 1) {
+    const requestId = ++movieRequestId;
+    const path = currentMode === 'popular' ? `/api/movies/popular?page=${page}` : `/api/movies/search?q=${encodeURIComponent(currentQuery)}&page=${page}`;
+    try {
+        const data = await api(path);
+        if (requestId !== movieRequestId) return;
+        const movies = Array.isArray(data.results) ? data.results : [];
+        currentPage = Number(data.page) || page;
+        totalPages = Math.max(1, Math.min(500, Number(data.total_pages) || 1));
+        movies.forEach(movie => { movieCache.set(movie.tmdb_id, movie); });
+        renderSearchResults(movies);
+        $('movie-list-title').textContent = currentMode === 'popular' ? 'Popular Movies' : 'Search Results';
+        updatePagination();
+        if (!movies.length) {
+            $('search-hint').textContent = currentMode === 'popular' ? 'No popular movies available.' : 'No matching movies.';
+        }
+    } catch (err) {
+        if (requestId === movieRequestId) { notify(err.message, true); }
+    }
+}
 function renderSearchResults(movies) {
     const list = $('movie-list');
     if (!list) return;
@@ -94,18 +139,19 @@ function renderSearchResults(movies) {
     $('search-hint').hidden = movies.length > 0;
     if (!movies.length) $('search-hint').textContent = 'No matching movies.';
 }
+async function loadPopularMovies() {
+    if (!$('movie-list')) return;
+    currentMode = 'popular';
+    currentQuery = '';
+    await loadMoviePage(1);
+}
 async function searchMovies(event) {
     event.preventDefault();
     const query = $('search-input').value.trim();
     if (!query) return;
-    notify('Searching movies…');
-    try {
-        const data = await api(`/api/movies/search?q=${encodeURIComponent(query)}`);
-        const movies = Array.isArray(data.results) ? data.results : [];
-        movies.forEach(movie => movieCache.set(movie.tmdb_id, movie));
-        renderSearchResults(movies);
-        notify(`Found ${data.total_results ?? movies.length} result(s).`);
-    } catch (err) { notify(err.message, true); }
+    currentMode = 'search';
+    currentQuery = query;
+    await loadMoviePage(1);
 }
 async function addToWatchlist(id) {
     if (!signedIn) { notify('Please log in before adding movies.', true); return;}
@@ -276,11 +322,24 @@ async function start() {
         $('edit-movie-form').addEventListener('submit', saveEdit);
         $('confirm-remove').addEventListener('click', deleteSelected);
     }
+    if ($('prev-page')) {
+        $('prev-page').addEventListener('click', async () => {
+            if (currentPage > 1) { await loadMoviePage(currentPage - 1); }
+        });
+    }
+    if ($('next-page')) {
+        $('next-page').addEventListener('click', async () => {
+            if (currentPage < totalPages) { await loadMoviePage(currentPage + 1); }
+        });
+    }
     try {
         await initializeCsrf();
         await refreshIdentity();
         loadAccount();
-        if ($('movie-list') && signedIn) { await loadAddedMovieIds(); }
+        if ($('movie-list')) {
+            if (signedIn) { await loadAddedMovieIds(); }
+            await loadPopularMovies();
+        }
         await loadWatchlist();
     } catch (err) { notify(err.message, true); }
 }

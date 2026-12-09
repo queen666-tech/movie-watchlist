@@ -37,15 +37,44 @@ def normalize_movie(movie):
     }
 
 
-def search_movies(query):
-    data, status = fetch_movies("/search/movie", {
-        "query": query, "language": "en-US", "include_adult": "false"
+def get_popular_movies(page=1):
+    data, status = fetch_movies("/movie/popular", {
+        "language": "en-US",
+        "page": page
     })
+
     if status != 200:
         return data, status
+
     return {
-        "results": [normalize_movie(movie) for movie in data.get("results", [])],
+        "results": [
+            normalize_movie(movie)
+            for movie in data.get("results", [])
+        ],
         "page": data.get("page", 1),
+        "total_pages": data.get("total_pages", 1),
+        "total_results": data.get("total_results", 0),
+    }, 200
+
+
+def search_movies(query, page=1):
+    data, status = fetch_movies("/search/movie", {
+        "query": query,
+        "language": "en-US",
+        "include_adult": "false",
+        "page": page
+    })
+
+    if status != 200:
+        return data, status
+
+    return {
+        "results": [
+            normalize_movie(movie)
+            for movie in data.get("results", [])
+        ],
+        "page": data.get("page", 1),
+        "total_pages": data.get("total_pages", 1),
         "total_results": data.get("total_results", 0),
     }, 200
 
