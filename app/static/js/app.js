@@ -42,42 +42,13 @@ async function refreshIdentity() {
         const info = await api('/api/auth/me');
         currentUser = info.user;
         signedIn = true;
-    } catch (err) {
-        // A 401 means there is no signed-in user; other failures should be reported by callers.
-        currentUser = null;
-        signedIn = false;
-    }
-
-    // Show navigation links only when signed in
-    if ($('home-nav')) {
-        $('home-nav').hidden = !signedIn;
-    }
-
-    if ($('watchlist-nav')) {
-        $('watchlist-nav').hidden = !signedIn;
-    }
-
-    // Account link
-    if ($('account-nav')) {
-        $('account-nav').hidden = !signedIn;
-    }
-
+    } catch (err) { currentUser = null; signedIn = false; }
+    const isAuthPage = ['/login', '/register'].includes(window.location.pathname);
+    if ($('watchlist-nav')) { $('watchlist-nav').hidden = isAuthPage; }
+    if ($('account-nav')) { $('account-nav').hidden = isAuthPage || !signedIn; }
+    if ($('login-nav')) { $('login-nav').hidden = isAuthPage || signedIn; }
     if ($('account-name')) {
-        $('account-name').textContent = signedIn
-            ? currentUser.username
-            : '';
-    }
-
-    // Login link
-    if ($('login-nav')) {
-        $('login-nav').hidden = signedIn;
-    }
-
-    // Mobile menu
-    if ($('navbar-toggler')) {
-        $('navbar-toggler').hidden = false;
-    }
-
+        $('account-name').textContent = signedIn ? currentUser.username : ''; }
     return signedIn;
 }
 function movieYear(movie) {return (movie?.release_date || '').slice(0, 4) || '—';}
@@ -257,8 +228,14 @@ async function authSubmit(event, kind) {
         await api(`/api/auth/${kind}`, {method: 'POST', body: JSON.stringify(body)});
         await initializeCsrf();
         await refreshIdentity();
-        window.location.assign('/watchlist');
+        window.location.assign('/');
     } catch (err) {notify(err.message, true);}
+}
+function loadAccount() {
+    if (!$('account-username')) return;
+    if (!signedIn || !currentUser) { window.location.replace('/login'); return; }
+    $('account-username').textContent = currentUser.username || '—';
+    $('account-email').textContent = currentUser.email || '—';
 }
 async function logout() {
     try {
@@ -277,6 +254,11 @@ async function start() {
     if ($('login-form')) $('login-form').addEventListener('submit', event => authSubmit(event, 'login'));
     if ($('register-form')) $('register-form').addEventListener('submit', event => authSubmit(event, 'register'));
     if ($('logout')) $('logout').addEventListener('click', logout);
+    if ($('watchlist-nav')) {
+        $('watchlist-nav').addEventListener('click', event => {
+            if (!signedIn) { event.preventDefault(); window.location.assign('/login'); }
+        });
+    }
     if ($('watchlist')) {
         $('watchlist').addEventListener('click', event => {
         const edit = event.target.closest('.edit-movie-btn');
@@ -297,6 +279,7 @@ async function start() {
     try {
         await initializeCsrf();
         await refreshIdentity();
+        loadAccount();
         if ($('movie-list') && signedIn) { await loadAddedMovieIds(); }
         await loadWatchlist();
     } catch (err) { notify(err.message, true); }

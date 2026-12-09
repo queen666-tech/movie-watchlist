@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}My Account | Movie Watchlist{% endblock %}
+{% block body_class %}account-page{% endblock %}
+
+{% block content %}
+<section class="account-section">
+    <div class="section-heading">
+        <h2>My Account</h2>
+        <span class="section-rule" aria-hidden="true"></span>
+    </div>
+
+    <div class="account-container">
+        <!-- Account Information -->
+        <div class="account-fields">
+            <div class="account-field">
+                <label>Email</label>
+                <div id="account-email" class="account-field-value">—</div>
+            </div>
+            <div class="account-field">
+                <label>Username</label>
+                <div class="account-field-value account-username-field">
+                    <span id="account-username">—</span>
+                    <button type="button" id="edit-username-btn" class="account-edit-btn" aria-label="Edit username" title="Edit username">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Account Actions -->
+        <div class="account-actions">
+            <button type="button" id="change-password-btn" class="btn btn-outline-primary">
+                <i class="bi bi-lock"></i>
+                Change Password
+            </button>
+
+            <button type="button" id="logout" class="account-logout-btn">
+                <i class="bi bi-box-arrow-right"></i>
+                Logout
+            </button>
+        </div>
+    </div>
+</section>
+{% endblock %}

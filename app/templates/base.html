@@ -20,8 +20,6 @@
             <!-- Brand -->
             <a class="navbar-brand" href="/">MOVIELIST</a>
 
-            {% if request.path not in ['/login', '/register'] %}
-
             <!-- Mobile Menu -->
             <button
                 class="navbar-toggler"
@@ -31,7 +29,6 @@
                 aria-controls="navbarMenu"
                 aria-expanded="false"
                 aria-label="Toggle navigation"
-                hidden
                 id="navbar-toggler"
             >
                 <span class="navbar-toggler-icon"></span>
@@ -39,18 +36,43 @@
 
             <div class="collapse navbar-collapse" id="navbarMenu">
                 <div class="navbar-nav ms-auto align-items-lg-center">
-                    <a id="home-nav" class="nav-link {% if request.path == '/' %}active{% endif %}" href="/" hidden>Discover</a>
-                    <a id="watchlist-nav" class="nav-link {% if request.path == '/watchlist' %}active{% endif %}" href="/watchlist" hidden>My Watchlist</a>
-                    <a id="account-nav" class="nav-link account-link {% if request.path == '/account' %}active{% endif %}" href="/account" hidden>
-                        <i class="bi bi-person-circle" aria-hidden="true"></i>
-                        <span id="account-name"></span>
+                    <!-- Discover: Always visible -->
+                    <a id="home-nav"
+                    class="nav-link {% if request.path == '/' %}active{% endif %}"
+                    href="/">
+                        Discover
                     </a>
-                    <a id="login-nav" class="nav-link" href="/login" hidden>Login</a>
+
+                    <!-- My Watchlist: Hidden on Login / Register -->
+                    <a id="watchlist-nav"
+                    class="nav-link {% if request.path == '/watchlist' %}active{% endif %}"
+                    href="/watchlist"
+                    {% if request.path in ['/login', '/register'] %}hidden{% endif %}>
+                        My Watchlist
+                    </a>
+
+                    <!-- Account: Only visible when logged in -->
+                    <a id="account-nav"
+                    class="nav-link account-link {% if request.path == '/account' %}active{% endif %}"
+                    href="/account"
+                    {% if not current_user.is_authenticated or request.path in ['/login', '/register'] %}
+                    hidden
+                    {% endif %}>
+                        <i class="bi bi-person-circle" aria-hidden="true"></i>
+                        <span id="account-name">{{ current_user.username if current_user.is_authenticated else '' }}</span>
+                    </a>
+
+                    <!-- Login -->
+                    <a id="login-nav"
+                    class="nav-link login-nav-btn"
+                    href="/login"
+                    {% if current_user.is_authenticated or request.path in ['/login', '/register'] %}
+                    hidden
+                    {% endif %}>
+                        Login
+                    </a>
                 </div>
             </div>
-
-            {% endif %}
-
         </div>
     </nav>
 
