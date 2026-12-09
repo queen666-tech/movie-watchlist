@@ -295,7 +295,23 @@ function cancelUsernameEdit() {
     $('account-username').value = currentUser.username || '';
     setUsernameEditing(false);
 }
-function validatePasswordChange(event) {
+async function saveUsername() {
+    const username = $('account-username').value.trim();
+    try {
+        const data = await api('/api/auth/username', {
+            method: 'PATCH',
+            body: JSON.stringify({username})
+        });
+        currentUser = data.user;
+        $('account-username').value = currentUser.username;
+        $('account-name').textContent = currentUser.username;
+        setUsernameEditing(false);
+        notify('Username updated successfully.');
+    } catch (err) {
+        notify(err.message, true);
+    }
+}
+async function validatePasswordChange(event) {
     event.preventDefault();
     const currentPassword = $('current-password').value;
     const newPassword = $('new-password').value;
@@ -313,8 +329,22 @@ function validatePasswordChange(event) {
         error.hidden = false;
         return;
     }
-    // TODO: Connect password update API.
-    return;
+    try {
+        await api('/api/auth/password', {
+            method: 'PATCH',
+            body: JSON.stringify({
+                current_password: currentPassword,
+                new_password: newPassword
+            })
+        });
+
+        bootstrap.Modal.getOrCreateInstance($('changePasswordModal')).hide();
+        notify('Password updated successfully.');
+
+    } catch (err) {
+        error.textContent = err.message;
+        error.hidden = false;
+    }
 }
 async function logout() {
     try {
@@ -336,7 +366,7 @@ async function start() {
     if ($('edit-username-btn')) {
         $('edit-username-btn').addEventListener('click', () => { setUsernameEditing(true); });
         $('cancel-username-btn').addEventListener('click', cancelUsernameEdit);
-        // TODO: Connect Save Username to the backend API.
+        $('save-username-btn').addEventListener('click', saveUsername);
     }
     if ($('change-password-form')) {
         $('change-password-form').addEventListener('submit', validatePasswordChange);

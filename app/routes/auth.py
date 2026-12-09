@@ -105,3 +105,57 @@ def logout():
 @login_required
 def me():
     return jsonify({"user": current_user.to_dict()}), 200
+
+
+@auth_bp.patch("/api/auth/username")
+@login_required
+def update_username():
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({"error": "A JSON object is required"}), 400
+
+    username = data.get("username")
+
+    if not isinstance(username, str) or not 2 <= len(username.strip()) <= 80:
+        return jsonify({"error": "Username must be 2-80 characters"}), 400
+
+    current_user.username = username.strip()
+
+    response_data = current_user.to_dict()
+    db.session.commit()
+
+    return jsonify({"user": response_data}), 200
+
+
+@auth_bp.patch("/api/auth/password")
+@login_required
+def update_password():
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({"error": "A JSON object is required"}), 400
+
+    current_password = data.get("current_password")
+    new_password = data.get("new_password")
+
+    if not isinstance(current_password, str) or not isinstance(new_password, str):
+        return jsonify({"error": "Current and new passwords are required"}), 400
+
+    if not 8 <= len(new_password) <= 128:
+        return jsonify({"error": "Password must be 8-128 characters"}), 400
+
+    if current_password == new_password:
+        return jsonify({"error": "New password must be different from your current password"}), 400
+
+    if not check_password_hash(current_user.password_hash, current_password):
+        return jsonify({"error": "Current password is incorrect"}), 400
+
+    current_user.password_hash = generate_password_hash(
+        new_password,
+        method="pbkdf2:sha256:1000000"
+    )
+
+    db.session.commit()
+
+    return jsonify({"message": "Password updated successfully"}), 200
