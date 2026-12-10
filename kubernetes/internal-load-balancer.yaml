@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: framelist-internal
+  namespace: framelist-demo
+spec:
+  type: LoadBalancer
+  loadBalancerClass: networking.gke.io/l4-regional-internal
+  externalTrafficPolicy: Cluster
+  selector:
+    app: framelist
+  ports:
+  - name: http
+    protocol: TCP
+    port: 80
+    targetPort: http
