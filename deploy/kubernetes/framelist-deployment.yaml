@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: framelist
+  namespace: framelist-demo
+  labels:
+    app: framelist
+spec:
+  # Kubernetes starts with one replica. The HPA manages the count when enabled.
+  selector:
+    matchLabels:
+      app: framelist
+  template:
+    metadata:
+      labels:
+        app: framelist
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - name: web
+        image: europe-west2-docker.pkg.dev/cloud-512917/framelist-gke-demo/framelist:c82eb4d-docker
+        ports:
+        - name: http
+          containerPort: 8080
+        envFrom:
+        - secretRef:
+            name: framelist-runtime
+        env:
+        - name: SECURE_COOKIES
+          value: "1"
+        - name: GUNICORN_CMD_ARGS
+          value: "--access-logfile -"
+        readinessProbe:
+          httpGet:
+            path: /api/health
+            port: http
+          periodSeconds: 5
+          timeoutSeconds: 2
+        resources:
+          requests:
+            cpu: 100m
+            memory: 192Mi
+          limits:
+            cpu: 500m
+            memory: 384Mi
+        volumeMounts:
+        - name: supabase-ca
+          mountPath: /run/framelist
+          readOnly: true
+      volumes:
+      - name: supabase-ca
+        configMap:
+          name: framelist-db-ca

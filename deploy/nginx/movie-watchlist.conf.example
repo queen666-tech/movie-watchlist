@@ -1,0 +1,36 @@
+# Replace PUBLIC_IP, INTERNAL_LB_IP, and CERTIFICATE_NAME before enabling the site.
+map $uri $framelist_form_policy {
+    default "";
+    /login "form-action 'none'";
+    /register "form-action 'none'";
+}
+
+server {
+    listen 80;
+    server_name PUBLIC_IP;
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/movie-watchlist-acme;
+        try_files $uri =404;
+    }
+
+    location / {
+        return 308 https://PUBLIC_IP$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name PUBLIC_IP;
+    ssl_certificate /etc/letsencrypt/live/CERTIFICATE_NAME/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/CERTIFICATE_NAME/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    add_header Content-Security-Policy $framelist_form_policy always;
+
+    location / {
+        proxy_pass http://INTERNAL_LB_IP;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $remote_addr;
+    }
+}

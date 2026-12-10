@@ -1,0 +1,77 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: framelist-https-load
+  namespace: framelist-demo
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 330
+  template:
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      containers:
+        - name: load
+          image: python:3.12-slim
+          env:
+            # Replace with the HTTPS origin of your deployment.
+            - name: FRAMELIST_HTTPS_URL
+              value: "https://framelist.example.invalid"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          command:
+            - python
+            - -u
+            - -c
+          args:
+            - |
+              import os
+              import time
+              from concurrent.futures import ThreadPoolExecutor
+              from urllib.error import URLError
+              from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+              target = os.environ["FRAMELIST_HTTPS_URL"].rstrip("/") + "/?gke-demo=https-hpa"
+              requests_per_second = 60
+              duration_seconds = 240
+
+              class DisableRedirects(HTTPRedirectHandler):
+                  def redirect_request(self, request, fp, code, message, headers, new_url):
+                      return None
+
+              def request_homepage(_):
+                  request = Request(target, headers={"Connection": "close"})
+                  try:
+                      with build_opener(DisableRedirects()).open(request, timeout=2) as response:
+                          response.read()
+                          return response.status == 200
+                  except (URLError, OSError):
+                      return False
+
+              if not request_homepage(None):
+                  raise SystemExit("HTTPS preflight failed: the homepage did not return HTTP 200")
+
+              started = time.monotonic()
+              deadline = started + duration_seconds
+              next_report = started + 15
+              sent = succeeded = 0
+              print(f"Target {target}; up to {requests_per_second} requests per second")
+              with ThreadPoolExecutor(max_workers=12) as clients:
+                  while time.monotonic() < deadline:
+                      batch_started = time.monotonic()
+                      succeeded += sum(clients.map(request_homepage, range(requests_per_second)))
+                      sent += requests_per_second
+                      now = time.monotonic()
+                      if now >= next_report:
+                          print(f"{now - started:.0f}s: {succeeded}/{sent} HTTP 200")
+                          next_report = now + 15
+                      time.sleep(max(0, 1 - (now - batch_started)))
+
+              print(f"Finished: {succeeded}/{sent} HTTP 200")
+              if sent == 0 or succeeded / sent < 0.95:
+                  raise SystemExit("Fewer than 95% of requests returned HTTP 200")
